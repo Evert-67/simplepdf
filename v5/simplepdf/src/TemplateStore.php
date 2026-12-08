@@ -11,7 +11,7 @@ final class TemplateStore
         $items = self::all();
         if (!isset($items[$id])) { throw new \InvalidArgumentException('Template not found.'); }
         $item = $items[$id];
-        return DocumentTemplate::parse($item['title'], $item['definitions'], $item['body']);
+        return DocumentTemplate::parse($item['title'], $item['definitions'], $item['body']) + ['category'=>$item['category'] ?? '', 'description'=>$item['description'] ?? ''];
     }
     public static function save(string $id, array $template): string
     {
@@ -20,7 +20,11 @@ final class TemplateStore
             if (count($items) >= 100) { throw new \InvalidArgumentException('The preview supports up to 100 templates.'); }
             $id = wp_generate_uuid4();
         } elseif (!isset($items[$id])) { throw new \InvalidArgumentException('Template not found.'); }
-        $items[$id] = ['title'=>$template['title'], 'definitions'=>$template['definitions'], 'body'=>$template['body']];
+        $category = $template['category'] ?? '';
+        if ($category !== '' && !isset(AdminConfig::categories()[$category])) { throw new \InvalidArgumentException('Category not found.'); }
+        $description = $template['description'] ?? '';
+        new FieldValues(['description'=>$description]);
+        $items[$id] = ['category'=>$category, 'description'=>$description, 'title'=>$template['title'], 'definitions'=>$template['definitions'], 'body'=>$template['body']];
         update_option(self::OPTION, $items, false);
         return $id;
     }

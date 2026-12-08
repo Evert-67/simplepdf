@@ -5,7 +5,10 @@ final class TemplateAdmin
     public static function register(): void
     {
         add_action('admin_menu', static function (): void {
-            add_management_page('CodePug SimplePDF 5', 'CodePug SimplePDF 5', 'manage_options', 'codepug-simplepdf-v5', [self::class,'page']);
+            add_menu_page('CodePug SimplePDF', 'SimplePDF 5', 'manage_options', 'codepug-simplepdf-v5', [self::class,'page'], 'dashicons-pdf', 80);
+            add_submenu_page('codepug-simplepdf-v5', 'Templates', 'Templates', 'manage_options', 'codepug-simplepdf-v5', [self::class,'page']);
+            add_submenu_page('codepug-simplepdf-v5', 'Categories', 'Categories', 'manage_options', 'codepug-simplepdf-categories', [AdminConfig::class,'categoriesPage']);
+            add_submenu_page('codepug-simplepdf-v5', 'Settings', 'Settings', 'manage_options', 'codepug-simplepdf-settings', [AdminConfig::class,'settingsPage']);
         });
         add_action('admin_post_codepug_simplepdf_template', [self::class,'handle']);
     }
@@ -24,8 +27,21 @@ final class TemplateAdmin
         try {
             $id = self::string($input, 'template_id');
             $operation = self::string($input, 'operation');
-            if ($operation === 'save' || $operation === 'copy') {
+            $destination = 'codepug-simplepdf-v5';
+            if ($operation === 'category_save') {
+                AdminConfig::saveCategory(self::string($input,'category_id'), self::string($input,'category_name'));
+                $destination = 'codepug-simplepdf-categories';
+            } elseif ($operation === 'category_delete') {
+                AdminConfig::deleteCategory(self::string($input,'category_id'));
+                $destination = 'codepug-simplepdf-categories';
+            } elseif ($operation === 'settings_save') {
+                if (!isset($input['settings']) || !is_array($input['settings'])) { throw new \InvalidArgumentException('Invalid settings.'); }
+                AdminConfig::saveSettings($input['settings']);
+                $destination = 'codepug-simplepdf-settings';
+            } elseif ($operation === 'save' || $operation === 'copy') {
                 $template = DocumentTemplate::parse(self::string($input,'title'), self::string($input,'definitions'), self::string($input,'body'));
+                $template['category'] = self::string($input,'category');
+                $template['description'] = self::string($input,'description');
                 $id = TemplateStore::save($operation === 'copy' ? '' : $id, $template);
             } elseif ($operation === 'delete') {
                 TemplateStore::delete($id);
@@ -35,13 +51,14 @@ final class TemplateAdmin
                 $values = $input['values'] ?? [];
                 if (!is_array($values)) { throw new \InvalidArgumentException('Invalid field values.'); }
                 $html = DocumentTemplate::html($template, $values);
-                $engine = new MpdfEngine(dirname(__DIR__) . '/mpdf/autoload.php', get_temp_dir());
+                $settings = AdminConfig::settings();
+                $engine = new MpdfEngine(dirname(__DIR__) . '/mpdf/autoload.php', get_temp_dir(), $settings);
                 $pdf = $engine->render($html, $template['title']);
                 if (headers_sent()) { throw new \RuntimeException('Headers already sent.'); }
                 nocache_headers();
                 header('Content-Type: application/pdf');
                 header('X-Content-Type-Options: nosniff');
-                header('Content-Disposition: attachment; filename="simplepdf-document.pdf"');
+                header('Content-Disposition: ' . ($settings['output'] === 'inline' ? 'inline' : 'attachment') . '; filename="simplepdf-document.pdf"');
                 echo $pdf;
                 exit;
             } else { throw new \InvalidArgumentException('Unknown operation.'); }
@@ -50,7 +67,7 @@ final class TemplateAdmin
         } catch (\Throwable $error) {
             wp_die('Unable to complete the request. Check PDF dependencies and temporary storage.', '', ['response'=>500]);
         }
-        wp_safe_redirect(add_query_arg(['page'=>'codepug-simplepdf-v5','template_id'=>$id], admin_url('tools.php')));
+        wp_safe_redirect(add_query_arg(['page'=>$destination,'template_id'=>$id], admin_url('admin.php')));
         exit;
     }
     private static function hidden(string $id): void
@@ -62,19 +79,24 @@ final class TemplateAdmin
     {
         if (!current_user_can('manage_options')) { return; }
         $id = isset($_GET['template_id']) && is_string($_GET['template_id']) ? wp_unslash($_GET['template_id']) : '';
-        $template = ['title'=>'', 'definitions'=>'', 'body'=>'', 'fields'=>[]];
+        $template = ['title'=>'', 'definitions'=>'', 'body'=>'', 'fields'=>[], 'category'=>'', 'description'=>''];
         if ($id !== '') {
             try { $template = TemplateStore::get($id); }
             catch (\InvalidArgumentException $error) { echo '<div class="notice notice-error"><p>' . esc_html($error->getMessage()) . '</p></div>'; $id = ''; }
         }
-        echo '<div class="wrap codepug-simplepdf"><h1>CodePug SimplePDF 5 — Templates</h1><p>Create your own fields and reusable PDF templates. Development preview.</p>';
-        echo '<p><a class="button" href="' . esc_url(admin_url('tools.php?page=codepug-simplepdf-v5')) . '">New template</a></p><ul>';
+        echo '<div class="wrap codepug-simplepdf"><h1>Templates <small>— CodePug SimplePDF 5</small></h1><p>Create your own fields and reusable PDF templates. Development preview.</p>';
+        echo '<p><a class="page-title-action" href="' . esc_url(admin_url('admin.php?page=codepug-simplepdf-v5')) . '">Add new template</a></p>';
+        echo '<table class="widefat striped"><thead><tr><th>Template</th><th>Category</th><th>Description</th></tr></thead><tbody>';
+        $categories = AdminConfig::categories();
         foreach (TemplateStore::all() as $key=>$item) {
-            echo '<li><a href="' . esc_url(add_query_arg(['page'=>'codepug-simplepdf-v5','template_id'=>$key], admin_url('tools.php'))) . '">' . esc_html($item['title']) . '</a></li>';
+            echo '<tr><td><strong><a href="' . esc_url(add_query_arg(['page'=>'codepug-simplepdf-v5','template_id'=>$key], admin_url('admin.php'))) . '">' . esc_html($item['title']) . '</a></strong></td><td>' . esc_html($categories[$item['category'] ?? ''] ?? '—') . '</td><td>' . esc_html($item['description'] ?? '') . '</td></tr>';
         }
-        echo '</ul><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+        echo '</tbody></table><h2>' . ($id === '' ? 'New template' : 'Edit template') . '</h2><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
         self::hidden($id);
         echo '<p><label for="cp-title">Document title</label><br><input class="large-text" id="cp-title" name="title" maxlength="200" required value="' . esc_attr($template['title']) . '"></p>';
+        echo '<p><label for="cp-category">Category</label><br><select name="category" id="cp-category"><option value="">Uncategorised</option>';
+        foreach (AdminConfig::categories() as $key=>$label) { echo '<option value="' . esc_attr($key) . '" ' . selected($template['category'],$key,false) . '>' . esc_html($label) . '</option>'; }
+        echo '</select></p><p><label for="cp-description">Description</label><br><input class="large-text" id="cp-description" name="description" maxlength="20000" value="' . esc_attr($template['description']) . '"></p>';
         echo '<p><label for="cp-definitions">Fields: name | label | type (one per line)</label><br><textarea class="large-text code" id="cp-definitions" name="definitions" rows="6" maxlength="20000">' . esc_textarea($template['definitions']) . '</textarea><br>Types: text, textarea, date, number. Example: contact | Contact name | text. Leave empty for a document without fields.</p>';
         echo '<p><label for="cp-body">Template text</label><br><textarea class="large-text" id="cp-body" name="body" rows="12" maxlength="20000" required>' . esc_textarea($template['body']) . '</textarea><br>Insert fields using {{ form.contact }}. Plain text and line breaks are supported.</p>';
         echo '<button class="button button-primary" name="operation" value="save">Save template</button> <button class="button" name="operation" value="copy">Save as new template</button></form>';
@@ -94,6 +116,6 @@ final class TemplateAdmin
             self::hidden($id);
             echo '<button class="button" name="operation" value="delete">Delete template</button></form></details>';
         }
-        echo '<hr><p><a href="' . esc_url(admin_url('tools.php?page=simplepdf-v5-preview')) . '">Open the separate checklist example</a></p></div>';
+        echo '<hr><p><a href="' . esc_url(admin_url('admin.php?page=simplepdf-v5-preview')) . '">Open the separate checklist example</a></p></div>';
     }
 }

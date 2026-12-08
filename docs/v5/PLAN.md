@@ -2,6 +2,10 @@
 
 Status: development proposal with an executable field-binding foundation. Not a release or a completed rewrite.
 
+## Administration structure
+
+Dev.4 follows the 4.4 navigation: standalone SimplePDF menu, Templates, Categories, Settings. Category assignment, descriptions and page/output settings are functional. This does not yet claim parity with all legacy settings or rich HTML editing.
+
 ## Generic core requirement
 
 The plugin remains general-purpose like 4.4.0. No vehicle fields or checklist are required by the core. The dev.3 generic template editor supports independent field schemas, plain-text binding, persistent templates and generated input forms. The old checklist remains a separate example. Public page integration, rich layout and migration remain outstanding.

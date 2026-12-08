@@ -2,7 +2,7 @@
 /**
  * Plugin Name: CodePug SimplePDF 5 Development Preview
  * Description: Development preview of integrated forms and PDF export. Not a production replacement for 4.4.
- * Version: 5.0.0-dev.3
+ * Version: 5.0.0-dev.4
  * Requires at least: 6.3
  * Requires PHP: 8.0
  * Author: CodePug
@@ -11,13 +11,13 @@
  * Text Domain: simplepdf
  */
 if (!defined('ABSPATH')) { exit; }
-foreach (['FieldValues','TextBinding','Features','ChecklistDocument','PdfEngine','MpdfEngine','PreviewRequest','DocumentTemplate','TemplateStore','TemplateAdmin'] as $class) {
+foreach (['FieldValues','TextBinding','Features','ChecklistDocument','PdfEngine','MpdfEngine','PreviewRequest','DocumentTemplate','TemplateStore','TemplateAdmin','AdminConfig'] as $class) {
     require_once __DIR__ . '/src/' . $class . '.php';
 }
 \CodePug\SimplePDF\TemplateAdmin::register();
 add_action('admin_enqueue_scripts', static function ($hook): void {
-    if (in_array($hook, ['tools_page_simplepdf-v5-preview','tools_page_codepug-simplepdf-v5'], true)) {
-        wp_enqueue_style('codepug-simplepdf-admin', plugins_url('assets/admin.css', __FILE__), [], '5.0.0-dev.3');
+    if (in_array($hook, ['tools_page_simplepdf-v5-preview','toplevel_page_codepug-simplepdf-v5','simplepdf-5_page_codepug-simplepdf-categories','simplepdf-5_page_codepug-simplepdf-settings'], true)) {
+        wp_enqueue_style('codepug-simplepdf-admin', plugins_url('assets/admin.css', __FILE__), [], '5.0.0-dev.4');
     }
 });
 add_action('admin_post_codepug_simplepdf_preview', static function (): void {
@@ -46,7 +46,7 @@ add_action('admin_post_codepug_simplepdf_preview', static function (): void {
     exit;
 });
 add_action('admin_menu', static function (): void {
-    add_management_page('SimplePDF checklist example', 'SimplePDF checklist example', 'manage_options', 'simplepdf-v5-preview', static function (): void {
+    add_submenu_page('codepug-simplepdf-v5', 'SimplePDF checklist example', 'Checklist example', 'manage_options', 'simplepdf-v5-preview', static function (): void {
         if (!current_user_can('manage_options')) { return; }
         ?>
         <div class="wrap codepug-simplepdf">

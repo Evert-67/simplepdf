@@ -46,3 +46,38 @@ cp_assert(\CodePug\SimplePDF\TemplateStore::get($copy)['title'] === 'Edited titl
 \CodePug\SimplePDF\TemplateStore::delete($copy);
 cp_assert(get_option('smppb_pdf_output') === $before, 'Legacy settings changed');
 echo "Generic template create, update, copy, delete and PDF lifecycle passed\n";
+
+// v5 administration: category lifecycle, settings and editor output.
+$category = \CodePug\SimplePDF\AdminConfig::saveCategory('', 'General documents');
+$template['category'] = $category;
+$template['description'] = 'Reusable example';
+$id = \CodePug\SimplePDF\TemplateStore::save('', $template);
+cp_assert(\CodePug\SimplePDF\TemplateStore::get($id)['category'] === $category, 'Template category missing');
+\CodePug\SimplePDF\AdminConfig::saveCategory($category, 'Renamed category');
+cp_assert(\CodePug\SimplePDF\AdminConfig::categories()[$category] === 'Renamed category', 'Category rename failed');
+$_GET['template_id'] = $id;
+ob_start();
+\CodePug\SimplePDF\TemplateAdmin::page();
+$screen = ob_get_clean();
+cp_assert(strpos($screen, 'Renamed category') !== false && strpos($screen, 'Reusable example') !== false, 'Template metadata missing from screen');
+cp_assert(strpos($screen, 'admin.php?page=codepug-simplepdf-v5') !== false, 'Template links must use standalone menu');
+\CodePug\SimplePDF\AdminConfig::deleteCategory($category);
+cp_assert(\CodePug\SimplePDF\TemplateStore::get($id)['category'] === '', 'Category delete must uncategorise, not delete template');
+\CodePug\SimplePDF\TemplateStore::delete($id);
+$settingsBefore = \CodePug\SimplePDF\AdminConfig::settings();
+\CodePug\SimplePDF\AdminConfig::saveSettings(['format'=>'A5','orientation'=>'L','output'=>'inline']);
+cp_assert(\CodePug\SimplePDF\AdminConfig::settings()['orientation'] === 'L', 'Settings not retained');
+$configured = new MpdfEngine(WP_PLUGIN_DIR . '/codepug-simplepdf-v5/mpdf/autoload.php', get_temp_dir(), \CodePug\SimplePDF\AdminConfig::settings());
+$configuredBytes = $configured->render('<p>A5 landscape</p>', 'Configured PDF');
+cp_assert(preg_match('/\/MediaBox\s*\[0(?:\.0+)?\s+0(?:\.0+)?\s+595\.28\s+419\.53\]/', $configuredBytes) === 1, 'PDF must use A5 landscape dimensions');
+$rejected = false;
+try { \CodePug\SimplePDF\AdminConfig::saveSettings(['format'=>'bad','orientation'=>'L','output'=>'inline']); } catch (InvalidArgumentException $e) { $rejected = true; }
+cp_assert($rejected, 'Invalid page format accepted');
+\CodePug\SimplePDF\AdminConfig::saveSettings($settingsBefore);
+ob_start();
+\CodePug\SimplePDF\AdminConfig::categoriesPage();
+\CodePug\SimplePDF\AdminConfig::settingsPage();
+$screen = ob_get_clean();
+cp_assert(strpos($screen, 'Save settings') !== false && strpos($screen, 'Add category') !== false, 'Administration forms missing');
+unset($_GET['template_id']);
+echo "Categories, settings, administration views and A5 landscape PDF checks passed\n";

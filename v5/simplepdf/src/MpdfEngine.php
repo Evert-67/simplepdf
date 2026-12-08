@@ -4,9 +4,14 @@ final class MpdfEngine implements PdfEngine
 {
     private string $autoload;
     private string $tempRoot;
+    private array $options;
 
-    public function __construct(string $autoload, string $tempRoot)
+    public function __construct(string $autoload, string $tempRoot, array $options = [])
     {
+        $format = $options['format'] ?? 'A4';
+        $orientation = $options['orientation'] ?? 'P';
+        if (!in_array($format, ['A4','A5','Letter'], true) || !in_array($orientation, ['P','L'], true)) { throw new \InvalidArgumentException('Invalid page settings.'); }
+        $this->options = ['format'=>$format, 'orientation'=>$orientation];
         $this->autoload = $autoload;
         $this->tempRoot = $tempRoot;
     }
@@ -22,7 +27,7 @@ final class MpdfEngine implements PdfEngine
             throw new \RuntimeException('Cannot create a temporary PDF directory.');
         }
         try {
-            $pdf = new \Mpdf\Mpdf(['tempDir'=>$directory, 'format'=>'A4']);
+            $pdf = new \Mpdf\Mpdf(['tempDir'=>$directory] + $this->options);
             $pdf->SetTitle($title);
             $pdf->WriteHTML($html);
             return $pdf->Output('', 'S');

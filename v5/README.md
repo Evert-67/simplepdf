@@ -1,14 +1,20 @@
 # CodePug SimplePDF 5 — generic development preview
 
-Version 5.0.0-dev.3 adds a generic template editor. Open **Tools → CodePug SimplePDF 5** to create, edit, copy or delete templates. Define any fields using one line per field: `name | Label | type`. Supported types are text, textarea, date and number. Insert values in the template with `{{ form.name }}`. Templates without fields work too. Save, fill in the generated form, then download a PDF.
+Version 5.0.0-dev.4 restores a standalone **SimplePDF 5** menu with **Templates**, **Categories** and **Settings**. Open **SimplePDF 5 → Templates** to create, edit, copy or delete templates. Define any fields using one line per field: `name | Label | type`. Supported types are text, textarea, date and number. Insert values in the template with `{{ form.name }}`. Templates without fields work too. Save, fill in the generated form, then download a PDF.
 
-This is a basic plain-text editor, not the finished visual/HTML editor. It supports paragraphs and multiline fields; it does not yet support HTML, legacy shortcodes, public page forms, page-content sources or migration. The vehicle checklist is a separate **Tools → SimplePDF checklist example** page, not the generic document model.
+This is a basic plain-text editor, not the finished visual/HTML editor. It supports paragraphs and multiline fields; it does not yet support HTML, legacy shortcodes, public page forms, page-content sources or migration. The vehicle checklist is a separate **SimplePDF 5 → Checklist example** page, not the generic document model.
 
 Templates persist in a separate v5 WordPress option. Submitted field values are not stored. Only administrators can manage or export preview templates. Deactivation retains templates. Deletion in the template editor permanently removes the selected v5 template. Existing 4.4 data remains untouched.
 
+## Familiar administration
+
+Templates have a table overview, category assignment and description. Categories can be created, renamed and deleted; deleting a category keeps its templates as uncategorised. Settings control A4/A5/Letter, portrait/landscape and inline/download output for generic template exports. The separate checklist example retains its fixed demonstration layout.
+
+Updating from dev.3 retains templates and defaults missing category/description metadata to empty. Legacy 4.4 runtime and settings are untouched. Full legacy button/source settings and template migration are still pending; the settings screen explicitly identifies that gap.
+
 ## Try it
 
-Download the development ZIP artifact from the successful **SimplePDF 5 foundation** GitHub Actions run. Install it on a disposable WordPress site and activate **CodePug SimplePDF 5 Development Preview**. Open **Tools → SimplePDF checklist example** for the earlier checklist demo. Use **Tools → CodePug SimplePDF 5** for the generic editor. Checklist text accepts one item per line, up to 100. The boxes are printable blank boxes; interactive completion status is not implemented.
+Download the development ZIP artifact from the successful **SimplePDF 5 foundation** GitHub Actions run. Install it on a disposable WordPress site and activate **CodePug SimplePDF 5 Development Preview**. Open **SimplePDF 5 → Checklist example** for the earlier checklist demo. Use **SimplePDF 5 → Templates** for the generic editor. Checklist text accepts one item per line, up to 100. The boxes are printable blank boxes; interactive completion status is not implemented.
 
 The package uses a separate `codepug-simplepdf-v5` directory. Do not overwrite the existing 4.4 directory. This preview saves v5 templates, but does not migrate legacy data or store submissions. Deactivate/delete it to remove the preview; 4.4 settings and templates remain untouched. This is not a production replacement.
 
