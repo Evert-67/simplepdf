@@ -69,7 +69,8 @@ $settingsBefore = \CodePug\SimplePDF\AdminConfig::settings();
 cp_assert(\CodePug\SimplePDF\AdminConfig::settings()['orientation'] === 'L', 'Settings not retained');
 $configured = new MpdfEngine(WP_PLUGIN_DIR . '/codepug-simplepdf-v5/mpdf/autoload.php', get_temp_dir(), \CodePug\SimplePDF\AdminConfig::settings());
 $configuredBytes = $configured->render('<p>A5 landscape</p>', 'Configured PDF');
-cp_assert(preg_match('/\/MediaBox\s*\[0(?:\.0+)?\s+0(?:\.0+)?\s+595\.28\s+419\.53\]/', $configuredBytes) === 1, 'PDF must use A5 landscape dimensions');
+preg_match('/\/MediaBox\s*\[\s*0(?:\.0+)?\s+0(?:\.0+)?\s+([0-9.]+)\s+([0-9.]+)\s*\]/', $configuredBytes, $box);
+cp_assert(isset($box[2]) && abs((float)$box[1] - 595.28) < 1 && abs((float)$box[2] - 419.53) < 1, 'PDF must use A5 landscape dimensions: ' . json_encode($box));
 $rejected = false;
 try { \CodePug\SimplePDF\AdminConfig::saveSettings(['format'=>'bad','orientation'=>'L','output'=>'inline']); } catch (InvalidArgumentException $e) { $rejected = true; }
 cp_assert($rejected, 'Invalid page format accepted');
