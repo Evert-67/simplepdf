@@ -27,3 +27,7 @@ Run `php v5/tests/checklist.php`, then `php v5/tests/pdf.php`. The first include
 ## Remaining work
 
 Public page forms, visual layout editor, legacy compatibility/migration and Pro are not implemented. All 4.4 capabilities remain Free; advanced layouts and automation are planned for a separate Pro extension. No billing or licensing system is implemented. See [the plan](../docs/v5/PLAN.md).
+
+## Dev.5 navigation correction
+
+Templates opens only an overview (20 rows per page, title search and category filter). Add new template and clicking a title open separate new/edit screens. Template metadata and save actions sit beside the editor. Categories likewise use separate overview/new/edit screens. Existing stored templates are preserved. These screens still use the basic plain-text v5 engine; the 4.4 HTML/CSS editor and full legacy workflows are not yet ported.

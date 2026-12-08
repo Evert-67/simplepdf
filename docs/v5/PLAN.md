@@ -73,3 +73,9 @@ The original implementation and tests are the baseline; this checklist is not a 
 6. Release: installable Free/Pro packages, dependency/license review, upgrade tests, English docs and examples on codepug.nl.
 
 Website information remains ordinary editable website content. No marketing-page shortcode in the plugin.
+
+## Required 4.4 backend workflow
+
+The supplied 4.4 screenshots are the UX baseline. Overview pages must not contain editing forms underneath their lists. New and edit actions navigate to independent screens. Dev.5 separates template and category screens, adds template title/category filters and 20-row pagination, and places template metadata/save controls in a sidebar. Existing template IDs and storage are retained.
+
+This is not yet a recreation of the native 4.4 post editor: publication/trash/revisions, rich HTML/CSS editor, full shortcode reference and full legacy settings remain required before release. Do not describe the current plain-text preview as full 4.4 parity.

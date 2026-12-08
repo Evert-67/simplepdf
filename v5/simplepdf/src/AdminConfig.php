@@ -51,13 +51,33 @@ final class AdminConfig
     {
         if (!current_user_can('manage_options')) { return; }
         echo '<div class="wrap codepug-simplepdf"><h1>Categories</h1><p>Organise your PDF templates. Deleting a category keeps its templates.</p>';
-        foreach (self::categories() as $id=>$name) {
+        $id = isset($_GET['category_id']) && is_string($_GET['category_id']) ? wp_unslash($_GET['category_id']) : '';
+        $view = isset($_GET['view']) && is_string($_GET['view']) ? $_GET['view'] : 'list';
+        $items = self::categories();
+        if ($view === 'edit' || $view === 'new') {
+            if ($view === 'new') { $id = ''; }
+            if ($view === 'edit' && !isset($items[$id])) { wp_die('Category not found.', '', ['response'=>404]); }
+            echo '<p><a href="' . esc_url(admin_url('admin.php?page=codepug-simplepdf-categories')) . '">← All categories</a></p><h2>' . ($id === '' ? 'Add category' : 'Edit category') . '</h2>';
             self::form('category');
-            echo '<input type="hidden" name="category_id" value="' . esc_attr($id) . '"><input aria-label="Category name" name="category_name" value="' . esc_attr($name) . '" maxlength="100" required> <button class="button" name="operation" value="category_save">Rename</button> <button class="button" name="operation" value="category_delete">Delete category</button></form><br>';
+            echo '<input type="hidden" name="category_id" value="' . esc_attr($id) . '"><label for="cp-category-name">Name</label><p><input id="cp-category-name" name="category_name" value="' . esc_attr($items[$id] ?? '') . '" maxlength="100" required></p><button class="button button-primary" name="operation" value="category_save">Save category</button></form>';
+            if ($id !== '') {
+                echo '<details><summary>Delete category</summary><p>Templates remain available without this category.</p>';
+                self::form('category');
+                echo '<input type="hidden" name="category_id" value="' . esc_attr($id) . '"><button class="button" name="operation" value="category_delete">Delete category</button></form></details>';
+            }
+        } else {
+            echo '<p><a class="page-title-action" href="' . esc_url(admin_url('admin.php?page=codepug-simplepdf-categories&view=new')) . '">Add category</a></p><table class="widefat striped"><thead><tr><th>Name</th><th>Templates</th></tr></thead><tbody>';
+            $page = max(1, isset($_GET['paged']) && is_scalar($_GET['paged']) ? (int)$_GET['paged'] : 1);
+            $pages = max(1,(int)ceil(count($items)/20)); $page = min($page,$pages);
+            natcasesort($items);
+            foreach (array_slice($items,($page-1)*20,20,true) as $key=>$name) {
+                $count = count(array_filter(TemplateStore::all(), static fn($item)=>($item['category'] ?? '') === $key));
+                echo '<tr><td><a href="' . esc_url(add_query_arg(['page'=>'codepug-simplepdf-categories','view'=>'edit','category_id'=>$key],admin_url('admin.php'))) . '">' . esc_html($name) . '</a></td><td>' . $count . '</td></tr>';
+            }
+            echo '</tbody></table><p>Page ' . $page . ' / ' . $pages . '</p>';
+            for ($i=1;$i<=$pages;$i++) { echo '<a class="button" href="' . esc_url(add_query_arg(['page'=>'codepug-simplepdf-categories','paged'=>$i],admin_url('admin.php'))) . '">' . $i . '</a> '; }
         }
-        echo '<h2>Add category</h2>';
-        self::form('category');
-        echo '<input aria-label="New category name" name="category_name" maxlength="100" required> <button class="button button-primary" name="operation" value="category_save">Add category</button></form></div>';
+        echo '</div>';
     }
     private static function form(string $section): void
     {

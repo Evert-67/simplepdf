@@ -2,7 +2,7 @@
 /**
  * Plugin Name: CodePug SimplePDF 5 Development Preview
  * Description: Development preview of integrated forms and PDF export. Not a production replacement for 4.4.
- * Version: 5.0.0-dev.4
+ * Version: 5.0.0-dev.5
  * Requires at least: 6.3
  * Requires PHP: 8.0
  * Author: CodePug
@@ -17,7 +17,7 @@ foreach (['FieldValues','TextBinding','Features','ChecklistDocument','PdfEngine'
 \CodePug\SimplePDF\TemplateAdmin::register();
 add_action('admin_enqueue_scripts', static function ($hook): void {
     if (in_array($hook, ['tools_page_simplepdf-v5-preview','toplevel_page_codepug-simplepdf-v5','simplepdf-5_page_codepug-simplepdf-categories','simplepdf-5_page_codepug-simplepdf-settings'], true)) {
-        wp_enqueue_style('codepug-simplepdf-admin', plugins_url('assets/admin.css', __FILE__), [], '5.0.0-dev.4');
+        wp_enqueue_style('codepug-simplepdf-admin', plugins_url('assets/admin.css', __FILE__), [], '5.0.0-dev.5');
     }
 });
 add_action('admin_post_codepug_simplepdf_preview', static function (): void {

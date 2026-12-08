@@ -82,3 +82,32 @@ $screen = ob_get_clean();
 cp_assert(strpos($screen, 'Save settings') !== false && strpos($screen, 'Add category') !== false, 'Administration forms missing');
 unset($_GET['template_id']);
 echo "Categories, settings, administration views and A5 landscape PDF checks passed\n";
+
+// Lists must never contain the editor; new/edit are independent screens.
+$ids = [];
+for ($i=1; $i<=25; $i++) {
+    $sample = \CodePug\SimplePDF\DocumentTemplate::parse(sprintf('Navigation %02d', $i), '', 'Static document');
+    $ids[] = \CodePug\SimplePDF\TemplateStore::save('', $sample);
+}
+$_GET = ['s'=>'Navigation'];
+ob_start(); \CodePug\SimplePDF\TemplateAdmin::page(); $list = ob_get_clean();
+cp_assert(strpos($list,'id="cp-body"') === false && strpos($list,'name="title"') === false, 'List must not contain editor inputs');
+cp_assert(strpos($list,'Navigation 20') !== false && strpos($list,'Navigation 21') === false, 'List must paginate at 20');
+$_GET = ['s'=>'Navigation','paged'=>2];
+ob_start(); \CodePug\SimplePDF\TemplateAdmin::page(); $list = ob_get_clean();
+cp_assert(strpos($list,'Navigation 21') !== false && strpos($list,'Navigation 01') === false, 'Second page incorrect');
+$_GET = ['view'=>'edit','template_id'=>$ids[0]];
+ob_start(); \CodePug\SimplePDF\TemplateAdmin::page(); $editor = ob_get_clean();
+cp_assert(strpos($editor,'id="cp-body"') !== false && strpos($editor,'cp-template-list') === false, 'Editor must be separate from list');
+$_GET = ['view'=>'new'];
+ob_start(); \CodePug\SimplePDF\TemplateAdmin::page(); $editor = ob_get_clean();
+cp_assert(strpos($editor,'id="cp-body"') !== false && strpos($editor,'Navigation 01') === false, 'New screen must be empty');
+$_GET = [];
+ob_start(); \CodePug\SimplePDF\AdminConfig::categoriesPage(); $list = ob_get_clean();
+cp_assert(strpos($list,'name="category_name"') === false, 'Category list contains editing form');
+$_GET = ['view'=>'new'];
+ob_start(); \CodePug\SimplePDF\AdminConfig::categoriesPage(); $editor = ob_get_clean();
+cp_assert(strpos($editor,'name="category_name"') !== false, 'Separate category form missing');
+$_GET = [];
+foreach ($ids as $key) { \CodePug\SimplePDF\TemplateStore::delete($key); }
+echo "Separate list/new/edit pages, category screens and pagination checks passed\n";

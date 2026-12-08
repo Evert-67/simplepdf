@@ -67,7 +67,7 @@ final class TemplateAdmin
         } catch (\Throwable $error) {
             wp_die('Unable to complete the request. Check PDF dependencies and temporary storage.', '', ['response'=>500]);
         }
-        wp_safe_redirect(add_query_arg(['page'=>$destination,'template_id'=>$id], admin_url('admin.php')));
+        wp_safe_redirect(add_query_arg(['page'=>$destination,'template_id'=>$id, 'view'=>$id !== '' ? 'edit' : 'list'], admin_url('admin.php')));
         exit;
     }
     private static function hidden(string $id): void
@@ -75,31 +75,55 @@ final class TemplateAdmin
         echo '<input type="hidden" name="action" value="codepug_simplepdf_template"><input type="hidden" name="template_id" value="' . esc_attr($id) . '">';
         wp_nonce_field('codepug_simplepdf_template');
     }
+    private static function listing(): void
+    {
+        $search = isset($_GET['s']) && is_string($_GET['s']) ? sanitize_text_field(wp_unslash($_GET['s'])) : '';
+        $category = isset($_GET['category']) && is_string($_GET['category']) ? wp_unslash($_GET['category']) : '';
+        $items = array_filter(TemplateStore::all(), static function ($item) use ($search, $category): bool {
+            return ($search === '' || stripos($item['title'], $search) !== false) && ($category === '' || ($item['category'] ?? '') === $category);
+        });
+        uasort($items, static fn($a,$b)=>strnatcasecmp($a['title'],$b['title']));
+        $pages = max(1, (int)ceil(count($items)/20));
+        $page = min($pages, max(1, isset($_GET['paged']) && is_scalar($_GET['paged']) ? (int)$_GET['paged'] : 1));
+        $categories = AdminConfig::categories();
+        echo '<div class="wrap codepug-simplepdf"><h1>All templates <a class="page-title-action" href="' . esc_url(admin_url('admin.php?page=codepug-simplepdf-v5&view=new')) . '">Add new template</a></h1>';
+        echo '<form method="get"><input type="hidden" name="page" value="codepug-simplepdf-v5"><p><label class="screen-reader-text" for="cp-search">Search templates</label><input id="cp-search" name="s" value="' . esc_attr($search) . '"> <select aria-label="Category filter" name="category"><option value="">All categories</option>';
+        foreach ($categories as $key=>$name) { echo '<option value="' . esc_attr($key) . '" ' . selected($category,$key,false) . '>' . esc_html($name) . '</option>'; }
+        echo '</select> <button class="button">Search / filter</button></p></form><table class="widefat striped cp-template-list"><thead><tr><th>Title</th><th>Category</th><th>Description</th></tr></thead><tbody>';
+        foreach (array_slice($items, ($page-1)*20, 20, true) as $key=>$item) {
+            echo '<tr><td><strong><a href="' . esc_url(add_query_arg(['page'=>'codepug-simplepdf-v5','view'=>'edit','template_id'=>$key], admin_url('admin.php'))) . '">' . esc_html($item['title']) . '</a></strong></td><td>' . esc_html($categories[$item['category'] ?? ''] ?? '—') . '</td><td>' . esc_html(wp_trim_words($item['description'] ?? '', 20)) . '</td></tr>';
+        }
+        if (!$items) { echo '<tr><td colspan="3">No templates found.</td></tr>'; }
+        echo '</tbody></table><p>' . count($items) . ' templates — Page ' . $page . ' / ' . $pages . '</p>';
+        for ($i=1; $i<=$pages; $i++) {
+            echo '<a class="button" ' . ($i === $page ? 'aria-current="page"' : '') . ' href="' . esc_url(add_query_arg(['page'=>'codepug-simplepdf-v5','paged'=>$i,'s'=>$search,'category'=>$category], admin_url('admin.php'))) . '">' . $i . '</a> ';
+        }
+        echo '</div>';
+    }
     public static function page(): void
     {
         if (!current_user_can('manage_options')) { return; }
         $id = isset($_GET['template_id']) && is_string($_GET['template_id']) ? wp_unslash($_GET['template_id']) : '';
+        $view = isset($_GET['view']) && is_string($_GET['view']) ? $_GET['view'] : ($id !== '' ? 'edit' : 'list');
+        if ($view === 'list') { self::listing(); return; }
+        if (!in_array($view, ['new','edit'], true) || ($view === 'edit' && $id === '')) { wp_die('Invalid template page.', '', ['response'=>400]); }
+        if ($view === 'new') { $id = ''; }
         $template = ['title'=>'', 'definitions'=>'', 'body'=>'', 'fields'=>[], 'category'=>'', 'description'=>''];
         if ($id !== '') {
             try { $template = TemplateStore::get($id); }
-            catch (\InvalidArgumentException $error) { echo '<div class="notice notice-error"><p>' . esc_html($error->getMessage()) . '</p></div>'; $id = ''; }
+            catch (\InvalidArgumentException $error) { wp_die(esc_html($error->getMessage()), '', ['response'=>404]); }
         }
-        echo '<div class="wrap codepug-simplepdf"><h1>Templates <small>— CodePug SimplePDF 5</small></h1><p>Create your own fields and reusable PDF templates. Development preview.</p>';
-        echo '<p><a class="page-title-action" href="' . esc_url(admin_url('admin.php?page=codepug-simplepdf-v5')) . '">Add new template</a></p>';
-        echo '<table class="widefat striped"><thead><tr><th>Template</th><th>Category</th><th>Description</th></tr></thead><tbody>';
-        $categories = AdminConfig::categories();
-        foreach (TemplateStore::all() as $key=>$item) {
-            echo '<tr><td><strong><a href="' . esc_url(add_query_arg(['page'=>'codepug-simplepdf-v5','template_id'=>$key], admin_url('admin.php'))) . '">' . esc_html($item['title']) . '</a></strong></td><td>' . esc_html($categories[$item['category'] ?? ''] ?? '—') . '</td><td>' . esc_html($item['description'] ?? '') . '</td></tr>';
-        }
-        echo '</tbody></table><h2>' . ($id === '' ? 'New template' : 'Edit template') . '</h2><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+        echo '<div class="wrap codepug-simplepdf"><h1>' . ($id === '' ? 'Add new template' : 'Edit template') . '</h1><p><a href="' . esc_url(admin_url('admin.php?page=codepug-simplepdf-v5')) . '">← All templates</a></p>';
+        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
         self::hidden($id);
         echo '<p><label for="cp-title">Document title</label><br><input class="large-text" id="cp-title" name="title" maxlength="200" required value="' . esc_attr($template['title']) . '"></p>';
-        echo '<p><label for="cp-category">Category</label><br><select name="category" id="cp-category"><option value="">Uncategorised</option>';
+        echo '<div class="cp-editor-grid"><aside class="cp-editor-sidebar"><h2>Template details</h2><p><label for="cp-category">Category</label><br><select name="category" id="cp-category"><option value="">Uncategorised</option>';
         foreach (AdminConfig::categories() as $key=>$label) { echo '<option value="' . esc_attr($key) . '" ' . selected($template['category'],$key,false) . '>' . esc_html($label) . '</option>'; }
         echo '</select></p><p><label for="cp-description">Description</label><br><input class="large-text" id="cp-description" name="description" maxlength="20000" value="' . esc_attr($template['description']) . '"></p>';
+        echo '<p><button class="button button-primary" name="operation" value="save">Save template</button></p><button class="button" name="operation" value="copy">Save as new template</button></aside><div class="cp-editor-main">';
         echo '<p><label for="cp-definitions">Fields: name | label | type (one per line)</label><br><textarea class="large-text code" id="cp-definitions" name="definitions" rows="6" maxlength="20000">' . esc_textarea($template['definitions']) . '</textarea><br>Types: text, textarea, date, number. Example: contact | Contact name | text. Leave empty for a document without fields.</p>';
         echo '<p><label for="cp-body">Template text</label><br><textarea class="large-text" id="cp-body" name="body" rows="12" maxlength="20000" required>' . esc_textarea($template['body']) . '</textarea><br>Insert fields using {{ form.contact }}. Plain text and line breaks are supported.</p>';
-        echo '<button class="button button-primary" name="operation" value="save">Save template</button> <button class="button" name="operation" value="copy">Save as new template</button></form>';
+        echo '</div></div></form>';
         if ($id !== '') {
             echo '<hr><h2>Fill fields and download PDF</h2><p>Uses the saved template. Save your edits above before exporting. Entered values are not stored.</p><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
             self::hidden($id);
