@@ -29,6 +29,8 @@ jobs:
           php v5/tests/checklist.php
       - name: Install locked PDF dependencies
         run: composer install --working-dir=v5/simplepdf --no-dev --prefer-dist --no-interaction
+      - name: Install PDF text verifier
+        run: sudo apt-get update -qq && sudo apt-get install -y poppler-utils
       - name: Generate and verify PDF
         run: |
           php v5/tests/pdf.php
