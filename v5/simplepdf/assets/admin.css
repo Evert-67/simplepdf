@@ -1,0 +1,8 @@
+.codepug-simplepdf .codepug-heading { display:flex; align-items:center; gap:12px; }
+.codepug-simplepdf .codepug-logo { width:48px; height:48px; object-fit:contain; }
+.codepug-simplepdf .codepug-accent { border-top:2px solid #4285a0; padding-top:12px; }
+.codepug-simplepdf .codepug-columns { display:grid; grid-template-columns:2fr 3fr; gap:24px; max-width:1100px; }
+.codepug-simplepdf .codepug-columns input, .codepug-simplepdf textarea { width:100%; max-width:100%; }
+.codepug-simplepdf .codepug-columns label { display:block; margin-bottom:5px; font-weight:600; }
+.codepug-simplepdf .codepug-checklist { max-width:1100px; }
+@media (max-width:782px) { .codepug-simplepdf .codepug-columns { grid-template-columns:1fr; } }

@@ -19,7 +19,30 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           coverage: none
+          extensions: mbstring, gd
+          tools: composer
       - name: PHP syntax
         run: find v5 -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Named fields, escaping and validation
-        run: php v5/tests/core.php
+        run: |
+          php v5/tests/core.php
+          php v5/tests/checklist.php
+      - name: Install locked PDF dependencies
+        run: composer install --working-dir=v5/simplepdf --no-dev --prefer-dist --no-interaction
+      - name: Generate and verify PDF
+        run: |
+          php v5/tests/pdf.php
+          pdftotext -layout /tmp/simplepdf-v5-test.pdf /tmp/simplepdf-v5-test.txt
+          python3 v5/tests/pdf_text.py
+      - name: Build development plugin
+        if: matrix.php == '8.3'
+        run: |
+          mkdir -p /tmp/simplepdf-package/codepug-simplepdf-v5
+          cp -a v5/simplepdf/. /tmp/simplepdf-package/codepug-simplepdf-v5/
+          cd /tmp/simplepdf-package
+          zip -qr "$GITHUB_WORKSPACE/codepug-simplepdf-5.0.0-dev.2.zip" codepug-simplepdf-v5
+      - uses: actions/upload-artifact@v4
+        if: matrix.php == '8.3'
+        with:
+          name: codepug-simplepdf-5.0.0-dev.2
+          path: codepug-simplepdf-5.0.0-dev.2.zip

@@ -15,10 +15,10 @@ Pro is a separate add-on extending the free core through versioned interfaces. P
 - Namespaced PHP foundation under v5/simplepdf; no changes to 4.4 runtime files.
 - Strict, bounded named-field values and one-pass plain-text placeholder binding.
 - HTML-escaped text-block output: user values cannot introduce markup, shortcodes or new expressions.
-- Administrator-only development overview under Tools, using fixed sample data.
+- Administrator-only form under Tools with current submitted values and real PDF export.
 - Standalone foundation tests and a PHP 8.0/8.3/8.4 GitHub Actions matrix.
 
-There is no PDF engine, public form endpoint, migration, production ZIP, visual editor, Pro implementation or licence server in v5 yet. The preview cannot export a PDF. Existing 4.4 regression checks continue independently.
+The dev.2 increment adds an mPDF adapter, bounded checklist renderer, capability/nonce-protected POST endpoint, CodePug branding and a CI-built development ZIP. There is no public form endpoint, migration, production ZIP, visual editor, Pro implementation or licence server yet. Existing 4.4 regression checks continue independently.
 
 ## Architecture direction
 
