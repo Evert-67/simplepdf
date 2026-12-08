@@ -1,0 +1,25 @@
+name: SimplePDF 5 foundation
+on:
+  push:
+    branches: [v5-foundation]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.0', '8.3', '8.4']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - name: PHP syntax
+        run: find v5 -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Named fields, escaping and validation
+        run: php v5/tests/core.php

@@ -1,0 +1,67 @@
+# SimplePDF 5 — product and architecture foundation
+
+Status: development proposal with an executable field-binding foundation. Not a release or a completed rewrite.
+
+## Product promise
+
+All existing 4.4 capabilities remain available in Free. No watermark, page quota or new paywall for existing features. The initial customer-facing acceptance case is a complete delivery checklist: current vehicle values once, notes beside them, and all checklist tables below.
+
+Free includes integrated form capture, individual named-field binding, basic template blocks and previews. The separate Form Button installation requirement remains true for 4.x; 5.x aims to absorb it. Do not activate competing legacy/new form handlers during migration.
+
+Pro is a separate add-on extending the free core through versioned interfaces. Proposed paid value: conditional sections, repeating rows, calculations, advanced visual layouts, reusable components, premium templates, batch export, delivery integrations, updates and priority support. These are proposals, not implemented features. Pricing, billing provider, licence duration and site limits are deliberately undecided.
+
+## Implemented in this first increment
+
+- Namespaced PHP foundation under v5/simplepdf; no changes to 4.4 runtime files.
+- Strict, bounded named-field values and one-pass plain-text placeholder binding.
+- HTML-escaped text-block output: user values cannot introduce markup, shortcodes or new expressions.
+- Administrator-only development overview under Tools, using fixed sample data.
+- Standalone foundation tests and a PHP 8.0/8.3/8.4 GitHub Actions matrix.
+
+There is no PDF engine, public form endpoint, migration, production ZIP, visual editor, Pro implementation or licence server in v5 yet. The preview cannot export a PDF. Existing 4.4 regression checks continue independently.
+
+## Architecture direction
+
+1. Source adapters produce a document data object: saved WordPress content, current submitted field values, or both. Preserve their identity; never replace page content implicitly with form content.
+2. A versioned block schema describes text, columns, tables, headers, footers and page breaks. New text blocks bind named values. Legacy HTML templates use a separate compatibility path.
+3. Layout produces engine-specific HTML. mPDF is the initial candidate for shared-hosting compatibility; an engine interface permits another implementation. Chromium is optional future work, not a mandatory hosting dependency.
+4. Access checks cover source page, template and submitted configuration on every request. Nonces, signed configuration, bounds, escaping and safe asset resolution precede rendering. No arbitrary PHP, eval or unsanitized remote resources.
+5. Pro registers additional blocks/integrations through narrow APIs. Feature labels in the preview are planning metadata, never authorization or licence enforcement.
+
+Pro licence expiry should not destroy templates, hide existing data or prevent basic Free exports. Commercial entitlement should control updates/support and newly enabled premium workflows, with explicit behavior before purchase. No remote kill switch or unsolicited telemetry. Final commercial policy remains to be chosen.
+
+## Named fields
+
+Proposed text-block syntax: `Customer: {{ form.customer }}`. HTML input `name` identifies a field; labels do not. This increment supports strings, integers, booleans and null. Missing fields are errors; empty fields remain empty. Arrays, date formatting, checkbox labels and repeating data need explicit typed schemas in later increments.
+
+`TextBinding::html()` escapes a complete **plain-text block**. It is not an HTML template renderer: do not feed a legacy HTML document into it. No WordPress shortcode execution may run over its output. New binding syntax is not registered with 4.4.
+
+## Migration and compatibility gates
+
+Before a release, run explicit migration on a copy: retain original template IDs or maintain an ID map, preserve settings, categories and page overrides, provide an export/rollback path, and never delete 4.4 data automatically. Preview and compare existing templates before switching.
+
+Compatibility checklist (all must remain Free):
+
+- Before/after/both/none and floating placement; selected post types; per-page overrides.
+- Manual shortcode and Gutenberg PDF button; fixed template and selector; source post ID.
+- Template resolution: page override, post type, global fallback.
+- Labels, classes, supported widths, alignment, framework classes, colours, hover, radius, icons and sizes.
+- Inline/download output, filenames and existing filename tokens.
+- Templates, categories, descriptions, duplicate, validated JSON import/export and draft behavior.
+- Save & Test and saved preview, real-content source selection and sample content.
+- Existing content/site/page-number shortcodes and suppression of PDF controls inside PDFs.
+- Read permissions, passwords, Require login, membership filter, protected previews and legacy links.
+- Settings/templates retained across updates; no forced migration or data deletion on activation.
+
+The original implementation and tests are the baseline; this checklist is not a claim that migration is implemented.
+
+## Milestones and acceptance
+
+1. Foundation (this increment): validation, escaping, explicit Free/Pro boundary and development overview.
+2. Vertical slice: real browser fields + full checklist → one PDF; missing/empty values, multiline notes and long tables; automated tests and visual inspection. All data appears once; 40/60 layout is deliberate PDF layout, not copied Bootstrap.
+3. 4.4 parity and migration: every checklist item tested; unchanged originals and a demonstrated rollback.
+4. Basic editor: native blocks, test-data preview, accessible field picker and clear validation messages.
+5. Pro proof: one useful paid feature through the add-on API before adding billing infrastructure.
+6. Release: installable Free/Pro packages, dependency/license review, upgrade tests, English docs and examples on codepug.nl.
+
+Website information remains ordinary editable website content. No marketing-page shortcode in the plugin.
