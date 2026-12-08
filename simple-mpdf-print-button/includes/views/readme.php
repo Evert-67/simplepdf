@@ -9,6 +9,7 @@ if (!defined('ABSPATH') || !current_user_can('manage_options')) return;
 <p><strong>Version 4.4.1 · Evert Beijes / Codepug</strong></p>
 <p>Generate PDFs from WordPress content with your own HTML/CSS templates. Use automatic buttons, shortcodes or the PDF button block. Templates and settings are stored in the WordPress database.</p>
 <ul class="smppb-toc">
+<li><a href="#smppb-forms">Filled forms (add-on)</a></li>
 <li><a href="#smppb-start">Quick start</a></li><li><a href="#smppb-placement">Placement</a></li><li><a href="#smppb-appearance">Appearance</a></li><li><a href="#smppb-output">PDF output</a></li><li><a href="#smppb-preview">Save &amp; Test</a></li><li><a href="#smppb-portability">Import/export</a></li><li><a href="#smppb-shortcodes">Shortcodes</a></li><li><a href="#smppb-access">Access</a></li><li><a href="#smppb-troubleshooting">Troubleshooting</a></li><li><a href="#smppb-changes">Changelog</a></li>
 </ul>
 <h2 id="smppb-start">Quick start</h2>
@@ -77,4 +78,20 @@ if (!defined('ABSPATH') || !current_user_can('manage_options')) return;
 </tbody></table>
 <h2 id="smppb-changes">Changelog</h2>
 <ul><li><strong>4.4:</strong> optional button colours, hover/border/radius, size, bundled icons, live colour/contrast preview, inline/download selection, filename patterns, updated Read Me and shortcode examples.</li><li><strong>4.3:</strong> duplication, template JSON import/export, real-content preview, per-post-type template defaults, Save &amp; Test in a new tab.</li><li><strong>4.2:</strong> access checks, repaired template saving, multiple independent controls, per-page placement, floating buttons, Gutenberg block and working template overview.</li></ul>
+
+<h2 id="smppb-forms">Filled forms — separate add-on required</h2>
+<p><strong>Install and activate Simple mPDF Form Button separately, alongside Simple mPDF Print Button 4.4 or newer.</strong> The form add-on is not bundled with this plugin. The ordinary PDF button does not capture values currently entered in the browser.</p>
+<ol><li>Put the fields and every checklist/table you want to export inside one HTML form with a unique ID.</li><li>Place the form button in a Shortcode block below the form.</li><li>Publish a PDF template containing exactly one content placeholder.</li></ol>
+<pre>&lt;form id="vehicle-form"&gt;
+  &lt;p&gt;&lt;label&gt;Customer &lt;input name="customer" type="text"&gt;&lt;/label&gt;&lt;/p&gt;
+  &lt;p&gt;&lt;label&gt;Notes &lt;textarea name="notes"&gt;&lt;/textarea&gt;&lt;/label&gt;&lt;/p&gt;
+  &lt;!-- Include the full checklist/table here, before closing the form. --&gt;
+&lt;/form&gt;</pre>
+<pre>[form_pdf_button form="vehicle-form" template="123" label="Download PDF" output="download"]</pre>
+<p>Replace 123 with your published template ID. Use template="0" for a template selector. Use output="inline" to open the PDF or output="inherit" to follow the main plugin setting.</p>
+<p>Inside the PDF template, use:</p>
+<pre>[form_pdf_content]</pre>
+<p>The form add-on also replaces <code>[post_content]</code> with the same captured form. <strong>Do not use both placeholders:</strong> that prints the form twice, rather than adding the rest of the page. Content outside the selected form is excluded. Do not put content shortcodes in HTML comments; WordPress can still process them.</p>
+<p>Test from the filled website form. The template editor preview has no current browser form values. The add-on provides its own help under <strong>Simple PDF Print → Form PDF Button</strong> when its dependencies are available.</p>
+<p>Version 1.0.0 captures the whole form, not individual named fields as template placeholders. It strips source CSS classes and inline styles, so Bootstrap columns are not preserved. Apply PDF CSS in the template. Passwords, hidden fields, file uploads, images and scripts from the captured form are excluded. This add-on does not save submissions or send email.</p>
 </div>

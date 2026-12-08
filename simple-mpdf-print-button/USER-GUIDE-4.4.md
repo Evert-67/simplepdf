@@ -116,3 +116,22 @@ Automatic buttons resolve templates in this order: explicit page setting → pos
 ## Test on your site
 
 After updating, check before/after/both placement, floating positions on mobile, your CSS framework, and a PDF containing a logo, tables and multiple pages. Check logged-out visitors and membership rules. Theme-specific presentation and existing custom templates require verification on your own site.
+
+## Filled forms: separate add-on required
+
+**Install and activate Simple mPDF Form Button separately, alongside Simple mPDF Print Button 4.4 or newer.** It is not included in the main plugin ZIP.
+
+The ordinary print button exports stored WordPress content. The form button captures current browser input values.
+
+1. Put the input fields and the entire checklist/table inside one HTML form with a unique ID.
+2. Place the button below the form in a Shortcode block:
+   `[form_pdf_button form="vehicle-form" template="123" label="Download PDF" output="download"]`
+3. Publish a PDF template containing exactly one `[form_pdf_content]` placeholder.
+
+Replace 123 with your template ID; template="0" shows a selector. The form attribute matches the form's HTML ID. output="inline" opens the PDF; output="inherit" follows the main plugin setting.
+
+The add-on also replaces `[post_content]` with the same captured form. **Using both placeholders duplicates the form; it does not append the rest of the page.** Content outside the selected form is excluded. Never put content shortcodes in HTML comments: WordPress can still execute them.
+
+Test from the filled website form, not Save & Test in the template editor, which has no current form values. Additional help is available under **Simple PDF Print → Form PDF Button** when the add-on and its dependencies are available.
+
+Form Button 1.0.0 does not provide individual named-field placeholders. Source classes and inline styles are stripped: Bootstrap layout does not carry over. Style the PDF through its template. Passwords, hidden fields, uploads, images and scripts from captured content are excluded. Submissions are not stored or emailed.
