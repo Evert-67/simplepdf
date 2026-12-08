@@ -2,7 +2,7 @@
 /**
  * Plugin Name: CodePug SimplePDF 5 Development Preview
  * Description: Development preview of integrated forms and PDF export. Not a production replacement for 4.4.
- * Version: 5.0.0-dev.2
+ * Version: 5.0.0-dev.3
  * Requires at least: 6.3
  * Requires PHP: 8.0
  * Author: CodePug
@@ -11,12 +11,13 @@
  * Text Domain: simplepdf
  */
 if (!defined('ABSPATH')) { exit; }
-foreach (['FieldValues','TextBinding','Features','ChecklistDocument','PdfEngine','MpdfEngine','PreviewRequest'] as $class) {
+foreach (['FieldValues','TextBinding','Features','ChecklistDocument','PdfEngine','MpdfEngine','PreviewRequest','DocumentTemplate','TemplateStore','TemplateAdmin'] as $class) {
     require_once __DIR__ . '/src/' . $class . '.php';
 }
+\CodePug\SimplePDF\TemplateAdmin::register();
 add_action('admin_enqueue_scripts', static function ($hook): void {
-    if ($hook === 'tools_page_simplepdf-v5-preview') {
-        wp_enqueue_style('codepug-simplepdf-admin', plugins_url('assets/admin.css', __FILE__), [], '5.0.0-dev.2');
+    if (in_array($hook, ['tools_page_simplepdf-v5-preview','tools_page_codepug-simplepdf-v5'], true)) {
+        wp_enqueue_style('codepug-simplepdf-admin', plugins_url('assets/admin.css', __FILE__), [], '5.0.0-dev.3');
     }
 });
 add_action('admin_post_codepug_simplepdf_preview', static function (): void {
@@ -45,7 +46,7 @@ add_action('admin_post_codepug_simplepdf_preview', static function (): void {
     exit;
 });
 add_action('admin_menu', static function (): void {
-    add_management_page('CodePug SimplePDF 5', 'CodePug SimplePDF 5', 'manage_options', 'simplepdf-v5-preview', static function (): void {
+    add_management_page('SimplePDF checklist example', 'SimplePDF checklist example', 'manage_options', 'simplepdf-v5-preview', static function (): void {
         if (!current_user_can('manage_options')) { return; }
         ?>
         <div class="wrap codepug-simplepdf">

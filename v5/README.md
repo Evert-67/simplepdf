@@ -1,12 +1,16 @@
-# CodePug SimplePDF 5 development preview
+# CodePug SimplePDF 5 — generic development preview
 
-Version 5.0.0-dev.2 adds an administrator form that downloads a real PDF: vehicle details on the left (40%), multiline notes on the right (60%), then the complete checklist, with repeating table headings and page numbers.
+Version 5.0.0-dev.3 adds a generic template editor. Open **Tools → CodePug SimplePDF 5** to create, edit, copy or delete templates. Define any fields using one line per field: `name | Label | type`. Supported types are text, textarea, date and number. Insert values in the template with `{{ form.name }}`. Templates without fields work too. Save, fill in the generated form, then download a PDF.
+
+This is a basic plain-text editor, not the finished visual/HTML editor. It supports paragraphs and multiline fields; it does not yet support HTML, legacy shortcodes, public page forms, page-content sources or migration. The vehicle checklist is a separate **Tools → SimplePDF checklist example** page, not the generic document model.
+
+Templates persist in a separate v5 WordPress option. Submitted field values are not stored. Only administrators can manage or export preview templates. Deactivation retains templates. Deletion in the template editor permanently removes the selected v5 template. Existing 4.4 data remains untouched.
 
 ## Try it
 
-Download the development ZIP artifact from the successful **SimplePDF 5 foundation** GitHub Actions run. Install it on a disposable WordPress site and activate **CodePug SimplePDF 5 Development Preview**. Open **Tools → CodePug SimplePDF 5**, enter current values, and download the test PDF. Checklist text accepts one item per line, up to 100. The boxes are printable blank boxes; interactive completion status is not implemented.
+Download the development ZIP artifact from the successful **SimplePDF 5 foundation** GitHub Actions run. Install it on a disposable WordPress site and activate **CodePug SimplePDF 5 Development Preview**. Open **Tools → SimplePDF checklist example** for the earlier checklist demo. Use **Tools → CodePug SimplePDF 5** for the generic editor. Checklist text accepts one item per line, up to 100. The boxes are printable blank boxes; interactive completion status is not implemented.
 
-The package uses a separate `codepug-simplepdf-v5` directory. Do not overwrite the existing 4.4 directory. This preview does not migrate or save data. Deactivate/delete it to remove the preview; 4.4 settings and templates remain untouched. This is not a production replacement.
+The package uses a separate `codepug-simplepdf-v5` directory. Do not overwrite the existing 4.4 directory. This preview saves v5 templates, but does not migrate legacy data or store submissions. Deactivate/delete it to remove the preview; 4.4 settings and templates remain untouched. This is not a production replacement.
 
 For source installation, run `composer install --working-dir=v5/simplepdf --no-dev`, then copy that directory to `wp-content/plugins/codepug-simplepdf-v5`. PHP 8.0+, mbstring, gd and a writable private system temporary directory are required. The locked mPDF dependencies match the existing plugin. Temporary render files are isolated per request and removed afterwards.
 
@@ -16,4 +20,4 @@ Run `php v5/tests/checklist.php`, then `php v5/tests/pdf.php`. The first include
 
 ## Remaining work
 
-Public page forms, saved templates/editor, legacy compatibility/migration and Pro are not implemented. All 4.4 capabilities remain Free; advanced layouts and automation are planned for a separate Pro extension. No billing or licensing system is implemented. See [the plan](../docs/v5/PLAN.md).
+Public page forms, visual layout editor, legacy compatibility/migration and Pro are not implemented. All 4.4 capabilities remain Free; advanced layouts and automation are planned for a separate Pro extension. No billing or licensing system is implemented. See [the plan](../docs/v5/PLAN.md).

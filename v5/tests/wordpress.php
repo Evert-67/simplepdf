@@ -27,3 +27,22 @@ $denied = false;
 try { PreviewRequest::document($payload); } catch (RuntimeException $e) { $denied = true; }
 cp_assert($denied, 'Invalid nonce accepted');
 echo "WordPress integration, real nonces, roles and PDF export passed\n";
+
+// Real persistent generic template lifecycle and PDF output.
+$before = get_option('smppb_pdf_output');
+$template = \CodePug\SimplePDF\DocumentTemplate::parse('Generic test', 'subject | Subject | text', 'Report: {{form.subject}}');
+$id = \CodePug\SimplePDF\TemplateStore::save('', $template);
+$loaded = \CodePug\SimplePDF\TemplateStore::get($id);
+cp_assert($loaded['title'] === 'Generic test', 'Template did not persist');
+$generic = $engine->render(\CodePug\SimplePDF\DocumentTemplate::html($loaded, ['subject'=>'A freely chosen subject']), $loaded['title']);
+cp_assert(substr($generic,0,5) === '%PDF-', 'Generic PDF render failed');
+$template['title'] = 'Edited title';
+\CodePug\SimplePDF\TemplateStore::save($id, $template);
+cp_assert(\CodePug\SimplePDF\TemplateStore::get($id)['title'] === 'Edited title', 'Template edit failed');
+$copy = \CodePug\SimplePDF\TemplateStore::save('', $template);
+cp_assert($copy !== $id, 'Copy must have independent identity');
+\CodePug\SimplePDF\TemplateStore::delete($id);
+cp_assert(\CodePug\SimplePDF\TemplateStore::get($copy)['title'] === 'Edited title', 'Deleting original affected copy');
+\CodePug\SimplePDF\TemplateStore::delete($copy);
+cp_assert(get_option('smppb_pdf_output') === $before, 'Legacy settings changed');
+echo "Generic template create, update, copy, delete and PDF lifecycle passed\n";

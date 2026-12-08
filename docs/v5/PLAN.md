@@ -2,6 +2,10 @@
 
 Status: development proposal with an executable field-binding foundation. Not a release or a completed rewrite.
 
+## Generic core requirement
+
+The plugin remains general-purpose like 4.4.0. No vehicle fields or checklist are required by the core. The dev.3 generic template editor supports independent field schemas, plain-text binding, persistent templates and generated input forms. The old checklist remains a separate example. Public page integration, rich layout and migration remain outstanding.
+
 ## Product promise
 
 All existing 4.4 capabilities remain available in Free. No watermark, page quota or new paywall for existing features. The initial customer-facing acceptance case is a complete delivery checklist: current vehicle values once, notes beside them, and all checklist tables below.

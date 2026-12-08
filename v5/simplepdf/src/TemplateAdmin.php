@@ -1,0 +1,99 @@
+<?php
+namespace CodePug\SimplePDF;
+final class TemplateAdmin
+{
+    public static function register(): void
+    {
+        add_action('admin_menu', static function (): void {
+            add_management_page('CodePug SimplePDF 5', 'CodePug SimplePDF 5', 'manage_options', 'codepug-simplepdf-v5', [self::class,'page']);
+        });
+        add_action('admin_post_codepug_simplepdf_template', [self::class,'handle']);
+    }
+    private static function string(array $input, string $name): string
+    {
+        $value = $input[$name] ?? '';
+        if (!is_string($value)) { throw new \InvalidArgumentException('Invalid ' . $name); }
+        return $value;
+    }
+    public static function handle(): void
+    {
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { wp_die('Use the form.', '', ['response'=>405]); }
+        if (!current_user_can('manage_options')) { wp_die('Access denied.', '', ['response'=>403]); }
+        check_admin_referer('codepug_simplepdf_template');
+        $input = wp_unslash($_POST);
+        try {
+            $id = self::string($input, 'template_id');
+            $operation = self::string($input, 'operation');
+            if ($operation === 'save' || $operation === 'copy') {
+                $template = DocumentTemplate::parse(self::string($input,'title'), self::string($input,'definitions'), self::string($input,'body'));
+                $id = TemplateStore::save($operation === 'copy' ? '' : $id, $template);
+            } elseif ($operation === 'delete') {
+                TemplateStore::delete($id);
+                $id = '';
+            } elseif ($operation === 'export') {
+                $template = TemplateStore::get($id);
+                $values = $input['values'] ?? [];
+                if (!is_array($values)) { throw new \InvalidArgumentException('Invalid field values.'); }
+                $html = DocumentTemplate::html($template, $values);
+                $engine = new MpdfEngine(dirname(__DIR__) . '/mpdf/autoload.php', get_temp_dir());
+                $pdf = $engine->render($html, $template['title']);
+                if (headers_sent()) { throw new \RuntimeException('Headers already sent.'); }
+                nocache_headers();
+                header('Content-Type: application/pdf');
+                header('X-Content-Type-Options: nosniff');
+                header('Content-Disposition: attachment; filename="simplepdf-document.pdf"');
+                echo $pdf;
+                exit;
+            } else { throw new \InvalidArgumentException('Unknown operation.'); }
+        } catch (\InvalidArgumentException $error) {
+            wp_die(esc_html($error->getMessage()) . ' Use Back to keep your input.', '', ['response'=>400, 'back_link'=>true]);
+        } catch (\Throwable $error) {
+            wp_die('Unable to complete the request. Check PDF dependencies and temporary storage.', '', ['response'=>500]);
+        }
+        wp_safe_redirect(add_query_arg(['page'=>'codepug-simplepdf-v5','template_id'=>$id], admin_url('tools.php')));
+        exit;
+    }
+    private static function hidden(string $id): void
+    {
+        echo '<input type="hidden" name="action" value="codepug_simplepdf_template"><input type="hidden" name="template_id" value="' . esc_attr($id) . '">';
+        wp_nonce_field('codepug_simplepdf_template');
+    }
+    public static function page(): void
+    {
+        if (!current_user_can('manage_options')) { return; }
+        $id = isset($_GET['template_id']) && is_string($_GET['template_id']) ? wp_unslash($_GET['template_id']) : '';
+        $template = ['title'=>'', 'definitions'=>'', 'body'=>'', 'fields'=>[]];
+        if ($id !== '') {
+            try { $template = TemplateStore::get($id); }
+            catch (\InvalidArgumentException $error) { echo '<div class="notice notice-error"><p>' . esc_html($error->getMessage()) . '</p></div>'; $id = ''; }
+        }
+        echo '<div class="wrap codepug-simplepdf"><h1>CodePug SimplePDF 5 — Templates</h1><p>Create your own fields and reusable PDF templates. Development preview.</p>';
+        echo '<p><a class="button" href="' . esc_url(admin_url('tools.php?page=codepug-simplepdf-v5')) . '">New template</a></p><ul>';
+        foreach (TemplateStore::all() as $key=>$item) {
+            echo '<li><a href="' . esc_url(add_query_arg(['page'=>'codepug-simplepdf-v5','template_id'=>$key], admin_url('tools.php'))) . '">' . esc_html($item['title']) . '</a></li>';
+        }
+        echo '</ul><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+        self::hidden($id);
+        echo '<p><label for="cp-title">Document title</label><br><input class="large-text" id="cp-title" name="title" maxlength="200" required value="' . esc_attr($template['title']) . '"></p>';
+        echo '<p><label for="cp-definitions">Fields: name | label | type (one per line)</label><br><textarea class="large-text code" id="cp-definitions" name="definitions" rows="6" maxlength="20000">' . esc_textarea($template['definitions']) . '</textarea><br>Types: text, textarea, date, number. Example: contact | Contact name | text. Leave empty for a document without fields.</p>';
+        echo '<p><label for="cp-body">Template text</label><br><textarea class="large-text" id="cp-body" name="body" rows="12" maxlength="20000" required>' . esc_textarea($template['body']) . '</textarea><br>Insert fields using {{ form.contact }}. Plain text and line breaks are supported.</p>';
+        echo '<button class="button button-primary" name="operation" value="save">Save template</button> <button class="button" name="operation" value="copy">Save as new template</button></form>';
+        if ($id !== '') {
+            echo '<hr><h2>Fill fields and download PDF</h2><p>Uses the saved template. Save your edits above before exporting. Entered values are not stored.</p><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+            self::hidden($id);
+            foreach ($template['fields'] as $name=>$field) {
+                echo '<p><label for="cp-field-' . esc_attr($name) . '">' . esc_html($field['label']) . '</label><br>';
+                if ($field['type'] === 'textarea') {
+                    echo '<textarea class="large-text" rows="5" maxlength="20000" id="cp-field-' . esc_attr($name) . '" name="values[' . esc_attr($name) . ']"></textarea>';
+                } else {
+                    echo '<input class="regular-text" maxlength="20000" step="any" type="' . esc_attr($field['type']) . '" id="cp-field-' . esc_attr($name) . '" name="values[' . esc_attr($name) . ']">';
+                }
+                echo '</p>';
+            }
+            echo '<button class="button button-primary" name="operation" value="export">Download PDF</button></form><hr><details><summary>Delete this template</summary><p>This removes the template permanently.</p><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+            self::hidden($id);
+            echo '<button class="button" name="operation" value="delete">Delete template</button></form></details>';
+        }
+        echo '<hr><p><a href="' . esc_url(admin_url('tools.php?page=simplepdf-v5-preview')) . '">Open the separate checklist example</a></p></div>';
+    }
+}
