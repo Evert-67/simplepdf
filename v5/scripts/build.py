@@ -18,6 +18,8 @@ bootstrap = (legacy/'simple-mpdf-print-button.php').read_text()
 bootstrap = bootstrap[bootstrap.index("if ( ! defined( 'ABSPATH' )") :]
 (package/'legacy-bootstrap.php').write_text('<?php\n' + bootstrap)
 shutil.copytree(preview, package, dirs_exist_ok=True)
+# Both source trees have admin.css; preserve the native editor styling.
+(package/'assets/admin.css').write_text((legacy/'assets/admin.css').read_text() + '\n' + (preview/'assets/admin.css').read_text())
 if not (package/'mpdf/autoload.php').exists():
     raise SystemExit('Install locked dependencies in v5/simplepdf before packaging.')
 assert not (package/'simple-mpdf-print-button.php').exists()
