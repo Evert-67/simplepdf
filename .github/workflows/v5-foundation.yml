@@ -19,7 +19,7 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           coverage: none
-          extensions: mbstring, gd
+          extensions: dom, mbstring, gd
           tools: composer
       - name: PHP syntax
         run: find v5 -name '*.php' -print0 | xargs -0 -n1 php -l
@@ -38,3 +38,15 @@ jobs:
           pdftotext -layout /tmp/simplepdf-v5-test.pdf /tmp/simplepdf-v5-test.txt
           pdftotext -layout /tmp/simplepdf-v5-generic.pdf /tmp/simplepdf-v5-generic.txt
           python3 v5/tests/pdf_text.py
+
+  editor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix v5/editor --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+        working-directory: v5/editor
+      - run: npm test --prefix v5/editor

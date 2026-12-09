@@ -1,0 +1,66 @@
+<?php
+use CodePug\SimplePDF\Studio;
+use CodePug\SimplePDF\Assets;
+function studio_assert($condition, $message) { if (!$condition) throw new RuntimeException($message); }
+$admin = get_user_by('login', 'testadmin');
+wp_set_current_user($admin->ID);
+studio_assert(has_filter('smppb_template_document', [Studio::class,'compose']) !== false, 'Studio not active');
+studio_assert(!has_action('save_post_pdf_template', 'smppb_save_codemirror_code'), 'Legacy editor save must be replaced');
+$id = wp_insert_post(['post_type'=>'pdf_template','post_status'=>'publish','post_title'=>'Visual lifecycle']);
+$original = get_post_meta($id, '_smppb_template_code', true);
+$html = '<h1>[post_title]</h1><p class="shared">Zoë &amp; O\'Reilly</p>';
+$css = 'h1{color:#004678} .shared:after{content:"\\2192"}';
+$project = wp_json_encode(['pages'=>[['frames'=>[['component'=>['type'=>'wrapper','components'=>[['tagName'=>'h1','content'=>'[post_title]']]]]]]],'assets'=>[],'styles'=>[]]);
+$_POST = wp_slash(['smppb_template_nonce'=>wp_create_nonce('smppb_template'),'smppb_template_code'=>$html,'simplepdf_css'=>$css,'simplepdf_project'=>$project,'simplepdf_mode'=>'visual']);
+wp_update_post(['ID'=>$id,'post_title'=>'Visual lifecycle saved']);
+studio_assert(get_post_meta($id,'_smppb_template_code',true)===$html, 'HTML did not persist');
+studio_assert(get_post_meta($id,Studio::CSS,true)===$css, 'CSS backslash lost');
+studio_assert(get_post_meta($id,Studio::PROJECT,true)===$project, 'Project JSON did not persist');
+studio_assert(get_post_meta($id,'_simplepdf_original_code',true)===$original, 'Original source not backed up');
+$revisions=wp_get_post_revisions($id);$revision=reset($revisions);
+studio_assert($revision && get_post_meta($revision->ID,Studio::PROJECT,true)===$project, 'Revision lacks visual project');
+$revisionId=$revision->ID;
+// Metadata-only edits must also create revisions.
+$_POST['simplepdf_css']=wp_slash('h1{color:green}');
+wp_update_post(['ID'=>$id]);
+studio_assert(count(wp_get_post_revisions($id))>count($revisions), 'CSS-only save has no revision');
+$_POST=[];
+wp_restore_post_revision($revisionId);
+studio_assert(get_post_meta($id,Studio::CSS,true)===$css, 'Revision did not restore CSS');
+studio_assert(get_post_meta($id,Studio::PROJECT,true)===$project, 'Revision did not restore project');
+update_option(Studio::GLOBAL_CSS,'h1{color:red}.shared{font-size:19px}');
+$document=apply_filters('smppb_template_document',$html,$id);
+studio_assert(strpos($document,'color:red')<strpos($document,'color:#004678'), 'CSS cascade order incorrect');
+$full=Studio::compose('<html><head><style>h1{color:orange}</style></head><body>Full document</body></html>',$id);
+studio_assert(strpos($full,'color:red')<strpos($full,'color:orange') && strpos($full,'color:orange')<strpos($full,'color:#004678'), 'Full document CSS order incorrect');
+$bundle=smppb_template_bundle([$id]);
+studio_assert(!is_wp_error($bundle) && $bundle['templates'][0]['simplepdf5']['project']===$project,'Export lost visual state');
+$copy=smppb_duplicate_template($id);
+studio_assert(!is_wp_error($copy) && get_post_meta($copy,Studio::CSS,true)===$css && get_post_meta($copy,Studio::PROJECT,true)===$project,'Duplicate lost visual state');
+$bad=$bundle;$bad['templates'][0]['simplepdf5']['project']='{broken';
+studio_assert(is_wp_error(smppb_import_bundle($bad)), 'Malformed project import accepted');
+$bad=$bundle;$bad['templates'][0]['simplepdf5']['css']='</style><script>bad</script>';
+studio_assert(is_wp_error(smppb_import_bundle($bad)), 'CSS breakout accepted');
+// CSRF and role checks preserve saved source.
+$_POST=wp_slash(['smppb_template_nonce'=>'invalid','smppb_template_code'=>'overwrite','simplepdf_css'=>'','simplepdf_project'=>'','simplepdf_mode'=>'code']);
+Studio::save($id);
+studio_assert(get_post_meta($id,'_smppb_template_code',true)===$html,'Invalid nonce saved template');
+$subscriber=get_user_by('login','v5subscriber');wp_set_current_user($subscriber->ID);
+$_POST['smppb_template_nonce']=wp_create_nonce('smppb_template');
+Studio::save($id);
+studio_assert(get_post_meta($id,'_smppb_template_code',true)===$html,'Subscriber overwrote template');
+wp_set_current_user($admin->ID);$_POST=[];
+ob_start();Studio::editor(get_post($id));$screen=ob_get_clean();
+studio_assert(strpos($screen,'sp-project')!==false && strpos($screen,'Template CSS')!==false,'Editor incomplete');
+// Uploaded images are embedded locally, without a loopback request.
+$png=base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aWZkAAAAASUVORK5CYII=');
+$upload=wp_upload_bits('simplepdf-image.png',null,$png);
+studio_assert(empty($upload['error']),'Image fixture upload failed');
+$embedded=Assets::embed('<img src="'.esc_url($upload['url']).'">');
+studio_assert(strpos($embedded,'data:image/png;base64,')!==false,'Upload not embedded');
+unlink($upload['file']);
+studio_assert(strpos(Assets::embed('<img src="file:///etc/passwd">'),'file:')===false,'Local document path accepted');
+$bytes=smppb_render_pdf_document($document,'Visual PDF');
+studio_assert(substr($bytes,0,5)==='%PDF-' && strpos($bytes,'dompdf')!==false,'Visual template not rendered by Dompdf');
+wp_delete_post($copy,true);wp_delete_post($id,true);delete_option(Studio::GLOBAL_CSS);
+echo "Studio persistence, metadata revisions, cascade, duplicate/import, roles, nonce and image checks passed\n";

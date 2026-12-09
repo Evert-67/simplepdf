@@ -42,7 +42,7 @@ final class TemplateAdmin
                 if (!is_array($values)) { throw new \InvalidArgumentException('Invalid field values.'); }
                 $html = DocumentTemplate::html($template, $values);
                 $settings = AdminConfig::settings();
-                $engine = new MpdfEngine(dirname(__DIR__) . '/mpdf/autoload.php', get_temp_dir(), $settings);
+                $engine = new DompdfEngine(dirname(__DIR__) . '/vendor/autoload.php', get_temp_dir(), $settings);
                 $pdf = $engine->render($html, $template['title']);
                 if (headers_sent()) { throw new \RuntimeException('Headers already sent.'); }
                 nocache_headers();

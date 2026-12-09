@@ -27,7 +27,7 @@ function smppb_template_bundle($ids) {
                 $categories[$t->slug]=['slug'=>$t->slug,'name'=>$t->name,'description'=>$t->description,'parent'=>$parent && !is_wp_error($parent) ? $parent->slug : ''];
             }
         }
-        $bundle['templates'][]=['title'=>$post->post_title,'description'=>$post->post_excerpt,'code'=>(string)get_post_meta($id,'_smppb_template_code',true),'categories'=>$slugs];
+        $bundle['templates'][]=apply_filters('smppb_export_template', ['title'=>$post->post_title,'description'=>$post->post_excerpt,'code'=>(string)get_post_meta($id,'_smppb_template_code',true),'categories'=>$slugs], $id);
     }
     $bundle['categories']=array_values($categories);
     $valid=smppb_validate_bundle($bundle);
@@ -56,6 +56,8 @@ function smppb_validate_bundle($bundle) {
         if (!trim(sanitize_text_field($template['title'])) || strlen($template['title'])>1000 || strlen($template['code'])>1024*1024 || !isset($template['categories']) || !is_array($template['categories'])) return smppb_manager_error('Invalid title, code size or categories.');
         foreach ($template['categories'] as $slug) if (!is_string($slug) || !isset($cats[$slug])) return smppb_manager_error('Unknown template category.');
     }
+    $extension = apply_filters('smppb_validate_template_bundle', true, $bundle);
+    if (is_wp_error($extension)) return $extension;
     $encoded=wp_json_encode($bundle);
     if ($encoded===false || strlen($encoded)>5*1024*1024) return smppb_manager_error('Template file exceeds 5 MB or cannot be encoded.');
     return true;
@@ -85,6 +87,7 @@ function smppb_import_bundle($bundle) {
             if (is_wp_error($id)) throw new RuntimeException($id->get_error_message());
             $created_posts[]=$id;
             update_post_meta($id,'_smppb_template_code',wp_slash($template['code']));
+            do_action('smppb_import_template', $id, $template);
             if (get_post_meta($id,'_smppb_template_code',true)!==$template['code']) throw new RuntimeException('Could not save template code.');
             $terms=wp_set_object_terms($id,array_map(function($slug)use($term_ids){return $term_ids[$slug];},$template['categories']),'pdf_template_category');
             if (is_wp_error($terms)) throw new RuntimeException($terms->get_error_message());

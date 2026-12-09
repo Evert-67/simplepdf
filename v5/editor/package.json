@@ -1,0 +1,19 @@
+{
+  "name": "simplepdf-editor",
+  "version": "1.0.0",
+  "description": "Bundled visual PDF template editor",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "GPL-2.0-or-later",
+  "type": "commonjs",
+  "dependencies": {
+    "grapesjs": "0.23.9"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.58.2"
+  },
+  "private": true
+}

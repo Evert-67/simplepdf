@@ -1,0 +1,3 @@
+<h1>[post_title]</h1>
+<p>[site_name] · [post_date]</p>
+<div>[post_content]</div>

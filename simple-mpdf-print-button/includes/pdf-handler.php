@@ -2,6 +2,20 @@
 if (!defined('ABSPATH')) exit;
 add_action('admin_post_smppb_generate_pdf', 'smppb_generate_pdf');
 add_action('admin_post_nopriv_smppb_generate_pdf', 'smppb_generate_pdf');
+function smppb_pdf_engine_available() {
+    $default = extension_loaded('mbstring') && extension_loaded('gd') && is_file(SMPPB_PATH . 'mpdf/autoload.php');
+    return (bool) apply_filters('smppb_pdf_engine_available', $default);
+}
+function smppb_render_pdf_document($html, $title) {
+    if (has_filter('smppb_render_pdf_document')) return apply_filters('smppb_render_pdf_document', null, $html, $title);
+    require_once SMPPB_PATH . 'mpdf/autoload.php';
+    $temp = trailingslashit(get_temp_dir()) . 'smppb-' . substr(hash('sha256', ABSPATH . wp_salt()), 0, 20);
+    if (!is_dir($temp) && !wp_mkdir_p($temp)) throw new RuntimeException('Unable to create PDF temporary directory.');
+    $mpdf = new \Mpdf\Mpdf(['tempDir' => $temp]);
+    $mpdf->SetTitle($title);
+    $mpdf->WriteHTML($html);
+    return $mpdf->Output('', 'S');
+}
 function smppb_generate_pdf() {
     $post_id = isset($_GET['post_id']) && is_scalar($_GET['post_id']) ? absint($_GET['post_id']) : 0;
     $template_id = isset($_GET['template']) && is_scalar($_GET['template']) ? absint($_GET['template']) : 0;
@@ -27,27 +41,21 @@ function smppb_generate_pdf() {
     }
     $code = get_post_meta($template_id, '_smppb_template_code', true);
     if (!is_string($code) || !trim($code)) wp_die('This PDF template is empty.', '', ['response' => 422]);
-    if (!extension_loaded('mbstring') || !extension_loaded('gd') || !is_file(SMPPB_PATH . 'mpdf/autoload.php')) {
-        wp_die('PDF generation requires the bundled mPDF library and the PHP mbstring and gd extensions.', '', ['response' => 503]);
+    if (!smppb_pdf_engine_available()) {
+        wp_die('PDF generation requires the bundled PDF library and its PHP extensions.', '', ['response' => 503]);
     }
     $original_post = $GLOBALS['post'] ?? null;
     $original_shortcodes = $GLOBALS['shortcode_tags'];
     $buffer_level = ob_get_level();
     try {
-        require_once SMPPB_PATH . 'mpdf/autoload.php';
         $GLOBALS['post'] = $post;
         setup_postdata($post);
         $GLOBALS['smppb_is_pdf_rendering'] = true;
         foreach (array_filter(array_map('trim', explode(',', get_option('smppb_ignored_shortcodes', '')))) as $tag) add_shortcode($tag, '__return_empty_string');
         ob_start();
-        $html = do_shortcode($code);
+        $html = do_shortcode(apply_filters('smppb_template_document', $code, $template_id));
         ob_end_clean();
-        $temp = trailingslashit(get_temp_dir()) . 'smppb-' . substr(hash('sha256', ABSPATH . wp_salt()), 0, 20);
-        if (!is_dir($temp) && !wp_mkdir_p($temp)) throw new RuntimeException('Unable to create PDF temporary directory.');
-        $mpdf = new \Mpdf\Mpdf(['tempDir' => $temp]);
-        $mpdf->SetTitle(wp_strip_all_tags($post->post_title));
-        $mpdf->WriteHTML($html);
-        $pdf = $mpdf->Output('', 'S');
+        $pdf = smppb_render_pdf_document($html, wp_strip_all_tags($post->post_title));
     } catch (\Throwable $error) {
         if (defined('WP_DEBUG') && WP_DEBUG) error_log('Simple mPDF Print: ' . $error->getMessage());
         $pdf = null;
@@ -71,5 +79,5 @@ function smppb_generate_pdf() {
 }
 add_action('admin_notices', function () {
     if (!current_user_can('manage_options')) return;
-    if (!extension_loaded('mbstring') || !extension_loaded('gd') || !is_file(SMPPB_PATH . 'mpdf/autoload.php')) echo '<div class="notice notice-error"><p>Simple mPDF Print Button: PDF generation requires the bundled mPDF library and PHP mbstring and gd.</p></div>';
+    if (!smppb_pdf_engine_available()) echo '<div class="notice notice-error"><p>Simple PDF Print: the PDF engine or its required PHP extensions are unavailable.</p></div>';
 });

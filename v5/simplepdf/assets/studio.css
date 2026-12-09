@@ -1,0 +1,9 @@
+#simplepdf-studio [hidden]{display:none!important}
+#simplepdf-studio .sp-tabs{display:flex;gap:6px;margin:12px 0}
+#simplepdf-studio textarea.code{font-size:13px;line-height:1.55;tab-size:2}
+#simplepdf-studio label{display:block;font-weight:600;margin:8px 0}
+#simplepdf-studio .sp-toolbar{display:flex;align-items:center;gap:12px;margin:12px 0;flex-wrap:wrap}
+#simplepdf-studio pre{white-space:pre-wrap;max-height:250px;overflow:auto;background:#f6f7f7;padding:12px}
+#sp-canvas{border:1px solid #c3c4c7}
+#sp-status{min-height:1.5em;color:#50575e}
+#sp-canvas .gjs-block{min-height:54px;font-size:12px}

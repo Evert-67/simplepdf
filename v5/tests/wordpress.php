@@ -2,7 +2,7 @@
 // Run through wp eval-file against a disposable WordPress site with both plugins active.
 use CodePug\SimplePDF\PreviewRequest;
 use CodePug\SimplePDF\ChecklistDocument;
-use CodePug\SimplePDF\MpdfEngine;
+use CodePug\SimplePDF\DompdfEngine;
 function cp_assert($condition, $message) {
     if (!$condition) { throw new RuntimeException($message); }
 }
@@ -11,7 +11,7 @@ wp_set_current_user($admin->ID);
 $payload = ['_wpnonce'=>wp_create_nonce('codepug_simplepdf_preview'), 'document'=>['title'=>'WordPress integration', 'customer'=>"O'Reilly & Zoë", 'checklist'=>"First check\nLast check"]];
 $document = PreviewRequest::document(wp_unslash(wp_slash($payload)));
 cp_assert($document['fields']->get('customer') === "O'Reilly & Zoë", 'WordPress slash roundtrip failed');
-$engine = new MpdfEngine(WP_PLUGIN_DIR . '/codepug-simplepdf-v5/mpdf/autoload.php', get_temp_dir());
+$engine = new DompdfEngine(WP_PLUGIN_DIR . '/codepug-simplepdf-v5/vendor/autoload.php', get_temp_dir());
 cp_assert(substr($engine->render(ChecklistDocument::html($document), $document['title']),0,5) === '%PDF-', 'WordPress PDF export failed');
 cp_assert(has_action('admin_post_codepug_simplepdf_preview') === false, 'Retired example handler must not exist');
 cp_assert(has_action('admin_post_codepug_simplepdf_template') === false, 'Retired field handler must not exist');
@@ -68,7 +68,7 @@ cp_assert(\CodePug\SimplePDF\TemplateStore::get($id)['category'] === '', 'Catego
 $settingsBefore = \CodePug\SimplePDF\AdminConfig::settings();
 \CodePug\SimplePDF\AdminConfig::saveSettings(['format'=>'A5','orientation'=>'L','output'=>'inline']);
 cp_assert(\CodePug\SimplePDF\AdminConfig::settings()['orientation'] === 'L', 'Settings not retained');
-$configured = new MpdfEngine(WP_PLUGIN_DIR . '/codepug-simplepdf-v5/mpdf/autoload.php', get_temp_dir(), \CodePug\SimplePDF\AdminConfig::settings());
+$configured = new DompdfEngine(WP_PLUGIN_DIR . '/codepug-simplepdf-v5/vendor/autoload.php', get_temp_dir(), \CodePug\SimplePDF\AdminConfig::settings());
 $configuredBytes = $configured->render('<p>A5 landscape</p>', 'Configured PDF');
 preg_match('/\/MediaBox\s*\[\s*0(?:\.0+)?\s+0(?:\.0+)?\s+([0-9.]+)\s+([0-9.]+)\s*\]/', $configuredBytes, $box);
 cp_assert(isset($box[2]) && abs((float)$box[1] - 595.28) < 1 && abs((float)$box[2] - 419.53) < 1, 'PDF must use A5 landscape dimensions: ' . json_encode($box));

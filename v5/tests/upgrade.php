@@ -29,10 +29,10 @@ if ($mode === 'verify') {
     setup_postdata($GLOBALS['post']);
     $html = do_shortcode($fixture['code']);
     upgrade_assert(strpos($html,'Preserved source') !== false && strpos($html,'Preserved body') !== false, 'HTML shortcode rendering failed');
-    require_once SMPPB_PATH . 'mpdf/autoload.php';
-    $pdf = new \Mpdf\Mpdf(['tempDir'=>get_temp_dir().'/simplepdf-upgrade']);
-    $pdf->WriteHTML($html);
-    upgrade_assert(substr($pdf->Output('','S'),0,5) === '%PDF-', 'Legacy HTML PDF failed in v5');
+    upgrade_assert(has_filter('smppb_render_pdf_document') !== false, 'Dompdf integration not active');
+    $bytes = smppb_render_pdf_document($html, 'Upgrade test');
+    upgrade_assert(substr($bytes,0,5) === '%PDF-' && strpos($bytes, 'dompdf') !== false, 'Dompdf must render the retained template');
+    upgrade_assert(!is_dir(SMPPB_PATH . 'mpdf'), 'mPDF must not be bundled in v5');
 } elseif ($mode === 'rollback') {
     upgrade_assert(strpos(SMPPB_PATH,'simple-mpdf-print-button') !== false, 'Legacy rollback did not take over');
 } else { throw new RuntimeException('Unknown test mode'); }
