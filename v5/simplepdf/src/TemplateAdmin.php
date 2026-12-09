@@ -2,19 +2,6 @@
 namespace CodePug\SimplePDF;
 final class TemplateAdmin
 {
-    public static function register(): void
-    {
-        add_action('admin_menu', static function (): void {
-            $parent = defined('SMPPB_PATH') ? 'smppb_templates' : 'codepug-simplepdf-v5';
-            if (!defined('SMPPB_PATH')) {
-                add_menu_page('CodePug SimplePDF', 'SimplePDF 5', 'manage_options', $parent, [self::class,'page'], 'dashicons-pdf', 80);
-            }
-            add_submenu_page($parent, 'Field templates', 'Field templates (5.0)', 'manage_options', 'codepug-simplepdf-v5', [self::class,'page']);
-            add_submenu_page($parent, 'Field categories', 'Field categories', 'manage_options', 'codepug-simplepdf-categories', [AdminConfig::class,'categoriesPage']);
-            add_submenu_page($parent, 'Field PDF settings', 'Field PDF settings', 'manage_options', 'codepug-simplepdf-settings', [AdminConfig::class,'settingsPage']);
-        }, 20);
-        add_action('admin_post_codepug_simplepdf_template', [self::class,'handle']);
-    }
     private static function string(array $input, string $name): string
     {
         $value = $input[$name] ?? '';
@@ -143,6 +130,6 @@ final class TemplateAdmin
             self::hidden($id);
             echo '<button class="button" name="operation" value="delete">Delete template</button></form></details>';
         }
-        echo '<hr><p><a href="' . esc_url(admin_url('admin.php?page=simplepdf-v5-preview')) . '">Open the separate checklist example</a></p></div>';
+        echo '</div>';
     }
 }

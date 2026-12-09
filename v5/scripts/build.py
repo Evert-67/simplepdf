@@ -23,7 +23,7 @@ shutil.copytree(preview, package, dirs_exist_ok=True)
 if not (package/'mpdf/autoload.php').exists():
     raise SystemExit('Install locked dependencies in v5/simplepdf before packaging.')
 assert not (package/'simple-mpdf-print-button.php').exists()
-archive = out/'codepug-simplepdf-5.0.0-dev.6.zip'
+archive = out/'codepug-simplepdf-5.0.0-dev.7.zip'
 with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:
     for path in sorted(package.rglob('*')):
         if path.is_file(): z.write(path, path.relative_to(out))

@@ -56,3 +56,7 @@ Keep the original runtime usable. A navigation fix or successful isolated render
 ## Dev.6 implementation update
 
 The earlier table describes dev.5 only. Dev.6 packages the existing maintained 4.4 runtime unchanged alongside the v5 extension. Native template editor/lifecycle/taxonomy, settings, preview, import/export, content sources, controls, block, shortcodes and reference pages are consequently available through that runtime. Shared template IDs and options are reused, with no format migration. CI verifies takeover and rollback using persisted fixtures. This is code reuse, not a claim that every individual feature has a new exhaustive end-to-end test. Generic v5 field templates remain an experimental separate submenu; integration with native HTML templates and public form capture is pending.
+
+## Dev.7 administration update
+
+Removed the checklist example and the three experimental field submenus and their POST handlers. Only the established native administration is exposed. Previously stored experimental data is retained; named-field/public-form integration remains pending. The existing WordPress integration checks now verify that retired handlers are absent.
