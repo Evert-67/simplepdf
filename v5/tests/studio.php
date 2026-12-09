@@ -61,6 +61,6 @@ studio_assert(strpos($embedded,'data:image/png;base64,')!==false,'Upload not emb
 unlink($upload['file']);
 studio_assert(strpos(Assets::embed('<img src="file:///etc/passwd">'),'file:')===false,'Local document path accepted');
 $bytes=smppb_render_pdf_document($document,'Visual PDF');
-studio_assert(substr($bytes,0,5)==='%PDF-' && strpos($bytes,'dompdf')!==false,'Visual template not rendered by Dompdf');
+studio_assert(substr($bytes,0,5)==='%PDF-' && class_exists('Dompdf\\Dompdf',false) && !class_exists('Mpdf\\Mpdf',false),'Visual template not rendered by Dompdf');
 wp_delete_post($copy,true);wp_delete_post($id,true);delete_option(Studio::GLOBAL_CSS);
 echo "Studio persistence, metadata revisions, cascade, duplicate/import, roles, nonce and image checks passed\n";

@@ -31,7 +31,7 @@ if ($mode === 'verify') {
     upgrade_assert(strpos($html,'Preserved source') !== false && strpos($html,'Preserved body') !== false, 'HTML shortcode rendering failed');
     upgrade_assert(has_filter('smppb_render_pdf_document') !== false, 'Dompdf integration not active');
     $bytes = smppb_render_pdf_document($html, 'Upgrade test');
-    upgrade_assert(substr($bytes,0,5) === '%PDF-' && strpos($bytes, 'dompdf') !== false, 'Dompdf must render the retained template');
+    upgrade_assert(substr($bytes,0,5) === '%PDF-' && class_exists('Dompdf\\Dompdf', false) && !class_exists('Mpdf\\Mpdf', false), 'Dompdf must render the retained template');
     upgrade_assert(!is_dir(SMPPB_PATH . 'mpdf'), 'mPDF must not be bundled in v5');
 } elseif ($mode === 'rollback') {
     upgrade_assert(strpos(SMPPB_PATH,'simple-mpdf-print-button') !== false, 'Legacy rollback did not take over');

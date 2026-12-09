@@ -60,3 +60,8 @@ The earlier table describes dev.5 only. Dev.6 packages the existing maintained 4
 ## Dev.7 administration update
 
 Removed the checklist example and the three experimental field submenus and their POST handlers. Only the established native administration is exposed. Previously stored experimental data is retained; named-field/public-form integration remains pending. The existing WordPress integration checks now verify that retired handlers are absent.
+
+
+## Dev.8 renderer and editor update
+
+The shared runtime now delegates v5 PDF generation to bundled Dompdf, with no mPDF dependency in the v5 package. GrapesJS replaces the code-only editor; existing templates remain in code mode until explicitly converted. One global house style, per-template CSS, project JSON, duplicate/import/export and metadata revisions are implemented as Free functionality. Native administration, content controls and access checks are reused. Basic legacy layout tags are adapted at render time; complex mPDF layouts and pixel parity are not guaranteed. Public form capture remains pending. See the [dev.8 guide](../../v5/README.md).

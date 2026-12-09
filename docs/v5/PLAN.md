@@ -1,3 +1,9 @@
+# Current decision — dev.8
+
+Dompdf + GrapesJS, one global house style, additional CSS per template and independent project JSON are implemented in the dev.8 branch. The native WordPress list/editor/category/settings structure remains. Basic visual editing and one shared house style belong to Free; multiple named styles, reusable components and automation are proposed Pro work. See [current build and limits](../../v5/README.md).
+
+The sections below record earlier milestones and outstanding form work; their dev.2/dev.5 descriptions are historical, not the current editor or renderer.
+
 # SimplePDF 5 — product and architecture foundation
 
 Status: development proposal with an executable field-binding foundation. Not a release or a completed rewrite.
@@ -32,7 +38,7 @@ The dev.2 increment adds an mPDF adapter, bounded checklist renderer, capability
 
 1. Source adapters produce a document data object: saved WordPress content, current submitted field values, or both. Preserve their identity; never replace page content implicitly with form content.
 2. A versioned block schema describes text, columns, tables, headers, footers and page breaks. New text blocks bind named values. Legacy HTML templates use a separate compatibility path.
-3. Layout produces engine-specific HTML. mPDF is the initial candidate for shared-hosting compatibility; an engine interface permits another implementation. Chromium is optional future work, not a mandatory hosting dependency.
+3. Layout produces engine-specific HTML. Dompdf is the selected local PHP engine for shared hosting. GrapesJS supplies the browser editor, with HTML, template CSS and project JSON saved separately. No Chromium service is required.
 4. Access checks cover source page, template and submitted configuration on every request. Nonces, signed configuration, bounds, escaping and safe asset resolution precede rendering. No arbitrary PHP, eval or unsanitized remote resources.
 5. Pro registers additional blocks/integrations through narrow APIs. Feature labels in the preview are planning metadata, never authorization or licence enforcement.
 
@@ -74,7 +80,7 @@ The original implementation and tests are the baseline; this checklist is not a 
 
 Website information remains ordinary editable website content. No marketing-page shortcode in the plugin.
 
-## Required 4.4 backend workflow
+## Historical dev.5 backend requirements
 
 The supplied 4.4 screenshots are the UX baseline. Overview pages must not contain editing forms underneath their lists. New and edit actions navigate to independent screens. Dev.5 separates template and category screens, adds template title/category filters and 20-row pagination, and places template metadata/save controls in a sidebar. Existing template IDs and storage are retained.
 
