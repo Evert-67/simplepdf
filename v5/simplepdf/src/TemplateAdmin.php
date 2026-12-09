@@ -5,11 +5,14 @@ final class TemplateAdmin
     public static function register(): void
     {
         add_action('admin_menu', static function (): void {
-            add_menu_page('CodePug SimplePDF', 'SimplePDF 5', 'manage_options', 'codepug-simplepdf-v5', [self::class,'page'], 'dashicons-pdf', 80);
-            add_submenu_page('codepug-simplepdf-v5', 'Templates', 'Templates', 'manage_options', 'codepug-simplepdf-v5', [self::class,'page']);
-            add_submenu_page('codepug-simplepdf-v5', 'Categories', 'Categories', 'manage_options', 'codepug-simplepdf-categories', [AdminConfig::class,'categoriesPage']);
-            add_submenu_page('codepug-simplepdf-v5', 'Settings', 'Settings', 'manage_options', 'codepug-simplepdf-settings', [AdminConfig::class,'settingsPage']);
-        });
+            $parent = defined('SMPPB_PATH') ? 'smppb_templates' : 'codepug-simplepdf-v5';
+            if (!defined('SMPPB_PATH')) {
+                add_menu_page('CodePug SimplePDF', 'SimplePDF 5', 'manage_options', $parent, [self::class,'page'], 'dashicons-pdf', 80);
+            }
+            add_submenu_page($parent, 'Field templates', 'Field templates (5.0)', 'manage_options', 'codepug-simplepdf-v5', [self::class,'page']);
+            add_submenu_page($parent, 'Field categories', 'Field categories', 'manage_options', 'codepug-simplepdf-categories', [AdminConfig::class,'categoriesPage']);
+            add_submenu_page($parent, 'Field PDF settings', 'Field PDF settings', 'manage_options', 'codepug-simplepdf-settings', [AdminConfig::class,'settingsPage']);
+        }, 20);
         add_action('admin_post_codepug_simplepdf_template', [self::class,'handle']);
     }
     private static function string(array $input, string $name): string

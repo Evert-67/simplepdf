@@ -47,11 +47,23 @@ jobs:
       - name: Install and verify v5 alongside the legacy plugin
         run: |
           composer install --working-dir=v5/simplepdf --no-dev --prefer-dist --no-interaction
-          cp -a v5/simplepdf /tmp/simplepdf-wp/wp-content/plugins/codepug-simplepdf-v5
+          python3 v5/scripts/build.py /tmp/simplepdf-v5-build
+          wp plugin install /tmp/simplepdf-v5-build/codepug-simplepdf-5.0.0-dev.6.zip --path=/tmp/simplepdf-wp
           wp plugin activate codepug-simplepdf-v5 --path=/tmp/simplepdf-wp
           wp eval-file "$GITHUB_WORKSPACE/v5/tests/wordpress.php" --path=/tmp/simplepdf-wp
           wp eval-file "$GITHUB_WORKSPACE/tests/wordpress.php" --path=/tmp/simplepdf-wp
+          wp eval-file "$GITHUB_WORKSPACE/v5/tests/upgrade.php" seed --path=/tmp/simplepdf-wp
+          wp plugin deactivate simple-mpdf-print-button --path=/tmp/simplepdf-wp
+          wp eval-file "$GITHUB_WORKSPACE/v5/tests/upgrade.php" verify --path=/tmp/simplepdf-wp
+          wp eval-file "$GITHUB_WORKSPACE/tests/wordpress.php" --path=/tmp/simplepdf-wp
           wp plugin deactivate codepug-simplepdf-v5 --path=/tmp/simplepdf-wp
+          wp plugin activate simple-mpdf-print-button --path=/tmp/simplepdf-wp
+          wp eval-file "$GITHUB_WORKSPACE/v5/tests/upgrade.php" rollback --path=/tmp/simplepdf-wp
+      - uses: actions/upload-artifact@v4
+        if: matrix.php == '8.3'
+        with:
+          name: codepug-simplepdf-5.0.0-dev.6
+          path: /tmp/simplepdf-v5-build/codepug-simplepdf-5.0.0-dev.6.zip
       - name: Import standalone website page
         run: |
           wp plugin install wordpress-importer --activate --path=/tmp/simplepdf-wp
