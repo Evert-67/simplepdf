@@ -92,6 +92,7 @@ final class Studio
         $screen = get_current_screen();
         if (!$screen || $screen->post_type !== 'pdf_template' || $screen->base !== 'post' || !current_user_can('manage_options')) return;
         wp_enqueue_media();
+        wp_enqueue_style('simplepdf-icons', SMPPB_URL . 'assets/font-awesome/css/font-awesome.min.css', [], '4.7.0');
         wp_enqueue_style('simplepdf-grapes', SMPPB_URL . 'assets/grapesjs/grapes.min.css', [], '0.23.9');
         wp_enqueue_style('simplepdf-studio', SMPPB_URL . 'assets/studio.css', [], '5.0.0-dev.8');
         wp_enqueue_script('simplepdf-grapes', SMPPB_URL . 'assets/grapesjs/grapes.min.js', [], '0.23.9', true);

@@ -17,21 +17,12 @@
     css.value = editor.getCss({keepUnusedStyles:true});
     project.value = JSON.stringify(editor.getProjectData());
   };
-  const addGlobalStyle = () => {
-    const doc = editor.Canvas.getDocument();
-    if (!doc) return;
-    let style = doc.getElementById('simplepdf-house-style');
-    if (!style) {
-      style = doc.createElement('style'); style.id = 'simplepdf-house-style';
-      doc.head.prepend(style);
-    }
-    style.textContent = 'body{font-family:"DejaVu Sans",sans-serif;}' + config.globalCss;
-  };
   const initialize = () => {
     if (editor) editor.destroy();
     editor = grapesjs.init({
       container:'#sp-canvas', height:'650px', width:'auto', storageManager:false,
-      telemetry:false, allowScripts:false, noticeOnUnload:false,
+      telemetry:false, allowScripts:false, noticeOnUnload:false, cssIcons:'',
+      canvasCss:'body{font-family:"DejaVu Sans",sans-serif;}' + config.globalCss,
       parser:{optionsHtml:{allowScripts:false,allowUnsafeAttr:false}},
       assetManager:{upload:false},
       deviceManager:{devices:[{name:'A4 content',width:'170mm'}]},
@@ -52,13 +43,11 @@
         {id:'break',label:'Page break',content:'<div style="page-break-before:always"><p>New page</p></div>'}
       ]}
     });
-    editor.on('canvas:frame:load', addGlobalStyle);
     if (project.value && !stale) editor.loadProjectData(JSON.parse(project.value));
     else { editor.setComponents(html.value); editor.addStyle(css.value); }
     stale = false;
     mode.value = 'visual';
     editor.on('update', () => { status.textContent = 'Design changed. Save the template to keep your changes.'; });
-    addGlobalStyle();
     editor.Panels.getButton('views','open-blocks')?.set('active',true);
   };
   const show = (tab, startup = false) => {

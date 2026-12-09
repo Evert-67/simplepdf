@@ -21,7 +21,8 @@ async function saved(page) {
   return page.evaluate(()=>({html:document.getElementById('sp-html-code').value,css:document.getElementById('sp-css-code').value,project:document.getElementById('sp-project').value,mode:document.getElementById('sp-mode').value}));
 }
 test('visual project, shared style, local overrides and manual CSS survive save/reopen', async ({page}) => {
-  const errors=[];page.on('pageerror', e=>errors.push(e.message));
+  const errors=[], requests=[];page.on('pageerror', e=>errors.push(e.message));
+  page.on('request', r=>{if (/^https?:/.test(r.url())) requests.push(r.url());});
   await open(page);
   await expect(page.locator('#sp-visual')).toBeVisible();
   const canvas=page.frameLocator('.gjs-frame');
@@ -44,7 +45,7 @@ test('visual project, shared style, local overrides and manual CSS survive save/
   await page.locator('[data-sp-tab="visual"]').click();
   await expect(page.frameLocator('.gjs-frame').locator('h1')).toHaveCSS('color','rgb(0, 128, 0)');
   expect((await saved(page)).project).not.toBe('');
-  expect(errors).toEqual([]);
+  expect(errors).toEqual([]);expect(requests).toEqual([]);
 });
 test('existing HTML stays unchanged in code mode; invalid project falls back without data loss', async ({page})=>{
   const source='<style>p{color:blue}</style><p>[post_content]</p>';

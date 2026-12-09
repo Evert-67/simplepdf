@@ -28,6 +28,10 @@ if not (editor/'dist/grapes.min.js').exists():
 (package/'assets/grapesjs').mkdir()
 for src, dst in [('dist/grapes.min.js','grapes.min.js'),('dist/css/grapes.min.css','grapes.min.css'),('LICENSE','LICENSE')]:
     shutil.copy2(editor/src, package/'assets/grapesjs'/dst)
+icons = root/'v5/editor/node_modules/font-awesome'
+for name in ['css','fonts']:
+    shutil.copytree(icons/name, package/'assets/font-awesome'/name)
+shutil.copy2(icons/'README.md', package/'assets/font-awesome/README.md')
 for name in ['composer.json','composer.lock']:
     (package/name).unlink(missing_ok=True)
 assert not (package/'mpdf').exists()

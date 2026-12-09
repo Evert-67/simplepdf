@@ -28,6 +28,8 @@ jobs:
           php v5/tests/core.php
           php v5/tests/checklist.php
           php v5/tests/templates.php
+      - name: Validate dependency lock
+        run: composer validate --working-dir=v5/simplepdf --no-check-publish --no-check-all
       - name: Install locked PDF dependencies
         run: composer install --working-dir=v5/simplepdf --no-dev --prefer-dist --no-interaction
       - name: Install PDF text verifier
