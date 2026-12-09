@@ -1,3 +1,5 @@
+> **Current dev.9 decision:** GrapesJS removed at the user's request. Use a simple HTML/CSS editor with Dompdf and one shared house style. Prior visual project metadata is retained, not executed. Earlier visual-editor descriptions below are historical. See [current guide](../../v5/README.md).
+
 # SimplePDF 4.4.0 feature baseline and v5 parity
 
 Verified against repository tag `v4.4.0`, not the later 4.4.2 directory. V5 status refers to dev.5. Existing 4.4 features remain Free. This is a release acceptance checklist, not a claim that the v5 preview replaces 4.4.

@@ -35,7 +35,8 @@ from pathlib import Path
 style=Path('/tmp/simplepdf-style.html').read_text()
 assert style.count('id="sp-global-css"')==1, 'Shared style form missing or duplicated'
 editor=Path('/tmp/simplepdf-editor.html').read_text()
-assert 'id="sp-project"' in editor and 'assets/studio.js' in editor and 'assets/grapesjs/grapes.min.js' in editor
+assert 'id="sp-html-code"' in editor and 'id="sp-css-code"' in editor
+assert 'grapes.min' not in editor and 'assets/studio.js' not in editor and 'id="sp-project"' not in editor
 assert 'id="template_content"' not in editor, 'Old editor must be replaced'
 assert 'Field templates (5.0)' not in editor and 'Checklist example' not in editor
 PY

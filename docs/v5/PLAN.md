@@ -1,3 +1,5 @@
+> **Current dev.9 decision:** GrapesJS removed at the user's request. Use a simple HTML/CSS editor with Dompdf and one shared house style. Prior visual project metadata is retained, not executed. Earlier visual-editor descriptions below are historical. See [current guide](../../v5/README.md).
+
 # Current decision — dev.8
 
 Dompdf + GrapesJS, one global house style, additional CSS per template and independent project JSON are implemented in the dev.8 branch. The native WordPress list/editor/category/settings structure remains. Basic visual editing and one shared house style belong to Free; multiple named styles, reusable components and automation are proposed Pro work. See [current build and limits](../../v5/README.md).

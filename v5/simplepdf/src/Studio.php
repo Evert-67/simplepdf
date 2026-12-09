@@ -56,12 +56,21 @@ final class Studio
     {
         if ((defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) || wp_is_post_revision($id) || !current_user_can('manage_options') || !current_user_can('edit_post', $id)) return;
         if (!isset($_POST['smppb_template_nonce']) || !is_string($_POST['smppb_template_nonce']) || !wp_verify_nonce(wp_unslash($_POST['smppb_template_nonce']), 'smppb_template')) return;
-        if (!isset($_POST['smppb_template_code'], $_POST['simplepdf_css'], $_POST['simplepdf_project'], $_POST['simplepdf_mode'])) return;
+        if (!isset($_POST['smppb_template_code'], $_POST['simplepdf_css'])) return;
         try {
-            $data = self::validate(wp_unslash(['html'=>$_POST['smppb_template_code'], 'css'=>$_POST['simplepdf_css'], 'project'=>$_POST['simplepdf_project'], 'mode'=>$_POST['simplepdf_mode']]));
+            $data = self::submittedData($id);
         } catch (\InvalidArgumentException $e) { wp_die(esc_html($e->getMessage()), '', ['response'=>400]); }
         if (!metadata_exists('post', $id, '_simplepdf_original_code')) add_post_meta($id, '_simplepdf_original_code', wp_slash((string)get_post_meta($id, '_smppb_template_code', true)), true);
         self::write($id, $data);
+    }
+    private static function submittedData($id): array
+    {
+        // Archived visual projects are retained server-side, never posted or executed.
+        $data = self::data($id);
+        $data['html'] = wp_unslash($_POST['smppb_template_code'] ?? null);
+        $data['css'] = wp_unslash($_POST['simplepdf_css'] ?? null);
+        $data['mode'] = 'code';
+        return self::validate($data);
     }
     private static function write($id, array $data): void
     {
@@ -91,28 +100,19 @@ final class Studio
     {
         $screen = get_current_screen();
         if (!$screen || $screen->post_type !== 'pdf_template' || $screen->base !== 'post' || !current_user_can('manage_options')) return;
-        wp_enqueue_media();
-        wp_enqueue_style('simplepdf-icons', SMPPB_URL . 'assets/font-awesome/css/font-awesome.min.css', [], '4.7.0');
-        wp_enqueue_style('simplepdf-grapes', SMPPB_URL . 'assets/grapesjs/grapes.min.css', [], '0.23.9');
-        wp_enqueue_style('simplepdf-studio', SMPPB_URL . 'assets/studio.css', [], '5.0.0-dev.8');
-        wp_enqueue_script('simplepdf-grapes', SMPPB_URL . 'assets/grapesjs/grapes.min.js', [], '0.23.9', true);
-        wp_enqueue_script('simplepdf-studio', SMPPB_URL . 'assets/studio.js', ['simplepdf-grapes'], '5.0.0-dev.8', true);
+        wp_enqueue_style('simplepdf-studio', SMPPB_URL . 'assets/studio.css', [], '5.0.0-dev.9');
     }
     public static function editor($post): void
     {
         if (!current_user_can('manage_options')) { echo '<p>Only administrators can edit PDF templates.</p>'; return; }
         wp_nonce_field('smppb_template', 'smppb_template_nonce');
         $data = self::data($post->ID);
-        if ($post->post_status === 'auto-draft') $data['mode'] = 'visual';
-        echo '<div id="simplepdf-studio"><p>Design your document visually, or edit HTML and template CSS. Use Save &amp; Test PDF to check the actual page breaks.</p>';
-        if (preg_match('~htmlpage(?:header|footer)|\{PAGENO\}|resetpagenum\s*:|footer\s*:\s*html_|header\s*:\s*html_~i', $data['html'])) echo '<div class="notice notice-warning inline"><p>This template contains mPDF layout instructions. Dompdf adapts basic headers, footers and page breaks at export; named/first-page variants need review. Page numbering is placed at the bottom of every page. Your original source is retained.</p></div>';
-        echo '<div class="sp-tabs" role="tablist" aria-label="Template editor"><button type="button" class="button" role="tab" data-sp-tab="visual">Visual</button> <button type="button" class="button" role="tab" data-sp-tab="html">HTML</button> <button type="button" class="button" role="tab" data-sp-tab="css">Template CSS</button></div>';
-        echo '<p id="sp-status" role="status" aria-live="polite"></p><section id="sp-visual" role="tabpanel" hidden><div class="sp-toolbar"><button type="button" class="button" id="sp-media">Insert image from Media Library</button> <span>Drag a block into the document, then select it to edit its style.</span></div><div id="sp-canvas"></div><p>Document layout uses blocks and tables supported by Dompdf. The canvas is a design preview; Save &amp; Test produces the final PDF.</p></section>';
-        echo '<section id="sp-html" role="tabpanel"><label for="sp-html-code">HTML and WordPress shortcodes</label><textarea class="large-text code" id="sp-html-code" name="smppb_template_code" rows="22">' . esc_textarea($data['html']) . '</textarea><p>Existing templates stay in code mode until you choose Visual. Switching imports the HTML/CSS and may normalise its markup.</p></section>';
-        echo '<section id="sp-css" role="tabpanel" hidden><label for="sp-css-code">Additional CSS for this template</label><textarea class="large-text code" id="sp-css-code" name="simplepdf_css" rows="18">' . esc_textarea($data['css']) . '</textarea><details><summary>Shared house style (read only here)</summary><pre>' . esc_html((string)get_option(self::GLOBAL_CSS, '')) . '</pre><p>Edit the shared house style in Simple PDF Print → Settings.</p></details></section>';
-        echo '<input id="sp-mode" type="hidden" name="simplepdf_mode" value="' . esc_attr($data['mode']) . '"><textarea id="sp-project" name="simplepdf_project" hidden>' . esc_textarea($data['project']) . '</textarea>';
-        echo '<script type="application/json" id="sp-config">' . wp_json_encode(['globalCss'=>(string)get_option(self::GLOBAL_CSS, '')], JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) . '</script></div>';
+        echo '<div id="simplepdf-studio"><p>Edit your template below. Use Save &amp; Test PDF to preview the result.</p>';
+        echo '<label for="sp-html-code">HTML and WordPress shortcodes</label><textarea class="large-text code" id="sp-html-code" name="smppb_template_code" rows="22">' . esc_textarea($data['html']) . '</textarea>';
+        echo '<label for="sp-css-code">Template CSS</label><textarea class="large-text code" id="sp-css-code" name="simplepdf_css" rows="12">' . esc_textarea($data['css']) . '</textarea>';
+        echo '<p>Additional styling for this template. The shared house style is applied first.</p><details><summary>Shared house style (read only here)</summary><pre>' . esc_html((string)get_option(self::GLOBAL_CSS, '')) . '</pre><p>Edit it in Simple PDF Print → Settings → Shared house style.</p></details></div>';
     }
+
     public static function settings(): void
     {
         if (!current_user_can('manage_options')) return;
@@ -175,7 +175,7 @@ final class Studio
         // During a normal update the revision may be created before save_post metadata.
         $data = self::data($revision->post_parent);
         if (isset($_POST['smppb_template_nonce']) && is_string($_POST['smppb_template_nonce']) && wp_verify_nonce(wp_unslash($_POST['smppb_template_nonce']), 'smppb_template') && current_user_can('manage_options')) {
-            try { $data = self::validate(wp_unslash(['html'=>$_POST['smppb_template_code'] ?? null,'css'=>$_POST['simplepdf_css'] ?? null,'project'=>$_POST['simplepdf_project'] ?? null,'mode'=>$_POST['simplepdf_mode'] ?? null])); }
+            try { $data = self::submittedData($revision->post_parent); }
             catch (\InvalidArgumentException $e) { return; }
         }
         // update_post_meta redirects revision IDs to their parent: use metadata directly.

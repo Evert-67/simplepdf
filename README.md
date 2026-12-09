@@ -1,4 +1,4 @@
-> **5.0 development branch:** Dompdf + GrapesJS, shared house style and template CSS. See the [dev.8 installation guide and current scope](v5/README.md). The release below is the maintained 4.4 package.
+> **5.0 development branch:** Dompdf, simple HTML/CSS editor and shared house style. See the [dev.9 installation guide and current scope](v5/README.md). The release below is the maintained 4.4 package.
 
 # Simple mPDF Print Button 4.4.2
 

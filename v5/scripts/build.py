@@ -22,21 +22,13 @@ shutil.copytree(preview, package, dirs_exist_ok=True)
 (package/'assets/admin.css').write_text((legacy/'assets/admin.css').read_text() + '\n' + (preview/'assets/admin.css').read_text())
 if not (package/'vendor/autoload.php').exists():
     raise SystemExit('Install locked dependencies in v5/simplepdf before packaging.')
-editor = root/'v5/editor/node_modules/grapesjs'
-if not (editor/'dist/grapes.min.js').exists():
-    raise SystemExit('Run npm ci in v5/editor before packaging.')
-(package/'assets/grapesjs').mkdir()
-for src, dst in [('dist/grapes.min.js','grapes.min.js'),('dist/css/grapes.min.css','grapes.min.css'),('LICENSE','LICENSE')]:
-    shutil.copy2(editor/src, package/'assets/grapesjs'/dst)
-icons = root/'v5/editor/node_modules/font-awesome'
-for name in ['css','fonts']:
-    shutil.copytree(icons/name, package/'assets/font-awesome'/name)
-shutil.copy2(icons/'README.md', package/'assets/font-awesome/README.md')
 for name in ['composer.json','composer.lock']:
     (package/name).unlink(missing_ok=True)
 assert not (package/'mpdf').exists()
+assert not (package/'assets/grapesjs').exists()
+assert not (package/'assets/studio.js').exists()
 assert not (package/'simple-mpdf-print-button.php').exists()
-archive = out/'codepug-simplepdf-5.0.0-dev.8.zip'
+archive = out/'codepug-simplepdf-5.0.0-dev.9.zip'
 with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:
     for path in sorted(package.rglob('*')):
         if path.is_file(): z.write(path, path.relative_to(out))
