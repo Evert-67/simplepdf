@@ -2,7 +2,7 @@
 /**
  * Plugin Name: CodePug SimplePDF 5 Development Preview
  * Description: Development preview of integrated forms and PDF export. Not a production replacement for 4.4.
- * Version: 5.0.0-dev.10
+ * Version: 5.0.0-dev.11
  * Requires at least: 6.3
  * Requires PHP: 8.0
  * Author: CodePug
@@ -29,7 +29,7 @@ add_action('plugins_loaded', static function (): void {
         });
     }
 }, 5);
-foreach (['FieldValues','TextBinding','Features','ChecklistDocument','PdfEngine','DompdfEngine','Assets','Studio','PreviewRequest','DocumentTemplate','TemplateStore','TemplateAdmin','AdminConfig'] as $class) {
+foreach (['FieldValues','TextBinding','Features','ChecklistDocument','PdfEngine','PageNumbers','DompdfEngine','Assets','DocumentSettings','Forms','Compatibility','Studio','PreviewRequest','DocumentTemplate','TemplateStore','TemplateAdmin','AdminConfig'] as $class) {
     require_once __DIR__ . '/src/' . $class . '.php';
 }
 // Experimental field classes remain available for development tests only.

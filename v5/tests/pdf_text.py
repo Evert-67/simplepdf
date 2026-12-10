@@ -22,3 +22,11 @@ assert text.count('TITLE_MARKER')==1
 for i in range(1,101):
     assert text.count(f'STARTER_{i:03d}')==1
 print('Approved starter: repeated header/footer, single title and all 100 content rows preserved')
+
+on=Path('/tmp/simplepdf-number-on.txt').read_text()
+off=Path('/tmp/simplepdf-number-off.txt').read_text()
+assert 'Sheet 1 / 2' in on and 'Sheet 2 / 2' in on
+assert 'Sheet' not in off
+legacy=Path('/tmp/simplepdf-legacy.txt').read_text()
+assert 'LEGACY_TITLE' in legacy and 'LEGACY_CONTENT' in legacy
+print('Configurable numbering on/off and bundled legacy template render passed')

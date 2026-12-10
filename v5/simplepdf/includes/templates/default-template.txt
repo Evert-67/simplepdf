@@ -2,14 +2,10 @@
     <table class="header-table">
         <tr>
             <td class="header-logo">
-                [site_logo width="180" height="100"]
+                [pdf_company_logo width="180" height="100"]
             </td>
             <td class="header-address">
-                <strong>[site_name]</strong><br>
-                Addressline1<br>
-                Zip and Town<br>
-                Tel: +00 123 666<br>
-                [site_url]
+                [pdf_company_details]
             </td>
         </tr>
     </table>

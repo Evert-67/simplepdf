@@ -11,6 +11,8 @@ final class Studio
 
     public static function register(): void
     {
+        DocumentSettings::register();
+        Forms::register();
         remove_action('save_post_pdf_template', 'smppb_save_codemirror_code');
         remove_action('admin_enqueue_scripts', 'smppb_enqueue_codemirror_assets');
         add_action('save_post_pdf_template', [self::class, 'save']);
@@ -31,7 +33,7 @@ final class Studio
         add_filter('smppb_template_document', [self::class, 'compose'], 10, 2);
         add_filter('smppb_pdf_engine_available', static fn($available) => is_file(SMPPB_PATH . 'vendor/autoload.php') && extension_loaded('dom') && extension_loaded('mbstring'));
         add_filter('smppb_render_pdf_document', static function ($unused, $html, $title): string {
-            $engine = new DompdfEngine(SMPPB_PATH . 'vendor/autoload.php', get_temp_dir());
+            $engine = new DompdfEngine(SMPPB_PATH . 'vendor/autoload.php', get_temp_dir(), ['numbering'=>(array)get_option(DocumentSettings::NUMBERING, [])]);
             return $engine->render(Assets::embed($html), $title);
         }, 10, 3);
         add_filter('smppb_export_template', [self::class, 'export'], 10, 2);
@@ -63,6 +65,10 @@ final class Studio
             $project = json_decode($data['project'], true, 64);
             if (!is_array($project) || !isset($project['pages']) || !is_array($project['pages']) || count($project['pages']) !== 1) throw new \InvalidArgumentException('Invalid visual project. Return to the editor and save again.');
         }
+        $data += ['form_fields'=>'', 'form_enabled'=>'0'];
+        if (!is_string($data['form_fields']) || !in_array($data['form_enabled'], ['0','1'], true)) throw new \InvalidArgumentException('Invalid form configuration.');
+        $fields = Forms::schema($data['form_fields']);
+        if ($data['form_enabled']==='1' && !$fields) throw new \InvalidArgumentException('Configure at least one field before enabling form PDF export.');
         return $data;
     }
     public static function save($id): void
@@ -83,6 +89,10 @@ final class Studio
         $data['html'] = wp_unslash($_POST['smppb_template_code'] ?? null);
         $data['css'] = wp_unslash($_POST['simplepdf_css'] ?? null);
         $data['mode'] = 'code';
+        if (isset($_POST['simplepdf_form_fields'])) {
+            $data['form_fields'] = wp_unslash($_POST['simplepdf_form_fields']);
+            $data['form_enabled'] = ($_POST['simplepdf_form_enabled'] ?? '') === '1' ? '1' : '0';
+        }
         return self::validate($data);
     }
     private static function write($id, array $data): void
@@ -91,10 +101,12 @@ final class Studio
         update_post_meta($id, self::CSS, wp_slash($data['css']));
         update_post_meta($id, self::PROJECT, wp_slash($data['project']));
         update_post_meta($id, self::MODE, $data['mode']);
+        update_post_meta($id, Forms::FIELDS, wp_slash($data['form_fields'] ?? ''));
+        update_post_meta($id, Forms::ENABLED, $data['form_enabled'] ?? '0');
     }
     private static function data($id): array
     {
-        return ['html'=>(string)get_post_meta($id, '_smppb_template_code', true), 'css'=>(string)get_post_meta($id, self::CSS, true), 'project'=>(string)get_post_meta($id, self::PROJECT, true), 'mode'=>get_post_meta($id, self::MODE, true) === 'visual' ? 'visual' : 'code'];
+        return ['form_fields'=>(string)get_post_meta($id, Forms::FIELDS, true), 'form_enabled'=>get_post_meta($id, Forms::ENABLED, true)==='1'?'1':'0', 'html'=>(string)get_post_meta($id, '_smppb_template_code', true), 'css'=>(string)get_post_meta($id, self::CSS, true), 'project'=>(string)get_post_meta($id, self::PROJECT, true), 'mode'=>get_post_meta($id, self::MODE, true) === 'visual' ? 'visual' : 'code'];
     }
     public static function compose($html, $id): string
     {
@@ -116,14 +128,14 @@ final class Studio
         $template = $screen->post_type === 'pdf_template' && $screen->base === 'post';
         $style = isset($_GET['page'], $_GET['section']) && $_GET['page'] === 'smppb_settings' && $_GET['section'] === 'style';
         if (!$template && !$style) return;
-        wp_enqueue_style('simplepdf-studio', SMPPB_URL . 'assets/studio.css', [], '5.0.0-dev.10');
+        wp_enqueue_style('simplepdf-studio', SMPPB_URL . 'assets/studio.css', [], '5.0.0-dev.11');
         $fields = [];
         foreach ($template ? ['sp-html-code'=>'text/html', 'sp-css-code'=>'text/css'] : ['sp-global-css'=>'text/css'] as $id=>$type) {
-            $settings = wp_enqueue_code_editor(['type'=>$type, 'codemirror'=>['lineNumbers'=>true, 'indentUnit'=>4, 'tabSize'=>4, 'lineWrapping'=>true]]);
+            $settings = wp_enqueue_code_editor(['type'=>$type, 'codemirror'=>['lineNumbers'=>true, 'indentUnit'=>4, 'tabSize'=>4, 'lineWrapping'=>true, 'lint'=>false]]);
             if ($settings !== false) $fields[$id] = $settings;
         }
         if (!$fields) return; // WordPress user preference: keep accessible textareas.
-        wp_enqueue_script('simplepdf-code-editors', SMPPB_URL . 'assets/code-editors.js', ['code-editor'], '5.0.0-dev.10', true);
+        wp_enqueue_script('simplepdf-code-editors', SMPPB_URL . 'assets/code-editors.js', ['code-editor'], '5.0.0-dev.11', true);
         wp_add_inline_script('simplepdf-code-editors', 'window.simplepdfCodeEditors = ' . wp_json_encode($fields) . ';', 'before');
     }
     public static function editor($post): void
@@ -135,18 +147,22 @@ final class Studio
         echo '<label for="sp-html-code">HTML and WordPress shortcodes</label><textarea class="large-text code" id="sp-html-code" name="smppb_template_code" rows="22">' . esc_textarea($data['html']) . '</textarea>';
         echo '<label for="sp-css-code">Template CSS</label><textarea class="large-text code" id="sp-css-code" name="simplepdf_css" rows="12">' . esc_textarea($data['css']) . '</textarea>';
         echo '<p>Only this template: layout, page margins and specific styling. The PDF house style is applied first; template rules can override it.</p><details><summary>PDF house style (read only here)</summary><pre>' . esc_html((string)get_option(self::GLOBAL_CSS, '')) . '</pre><p>Edit it in Simple PDF Print → Settings → PDF house style.</p></details></div>';
+        Forms::editor($post);
     }
 
     public static function settings(): void
     {
         if (!current_user_can('manage_options')) return;
-        $style = isset($_GET['section']) && $_GET['section'] === 'style';
-        echo '<div class="wrap"><nav class="nav-tab-wrapper"><a class="nav-tab" href="' . esc_url(admin_url('admin.php?page=smppb_settings')) . '">Buttons &amp; PDF output</a><a class="nav-tab" href="' . esc_url(admin_url('admin.php?page=smppb_settings&section=style')) . '">PDF house style</a></nav></div>';
-        if ($style) self::globalStyle();
-        else {
-            echo '<div class="wrap"><p>Website controls: button placement, appearance and template selection. PDF output: opening/downloading, filenames and access. Document typography and colours belong under <strong>PDF house style</strong>; page layout belongs in each template.</p></div>';
-            smppb_settings_page();
+        $section = isset($_GET['section']) && is_string($_GET['section']) ? $_GET['section'] : '';
+        echo '<div class="wrap"><nav class="nav-tab-wrapper">';
+        foreach ([''=>'Buttons & PDF output','style'=>'PDF house style','company'=>'Company details','numbering'=>'Page numbers','check'=>'Template check'] as $key=>$label) {
+            echo '<a class="nav-tab '.($section===$key?'nav-tab-active':'').'" href="'.esc_url(admin_url('admin.php?page=smppb_settings&section='.$key)).'">'.esc_html($label).'</a>';
         }
+        echo '</nav></div>';
+        if ($section==='style') self::globalStyle();
+        elseif (in_array($section,['company','numbering'],true)) DocumentSettings::page($section);
+        elseif ($section==='check') Compatibility::page();
+        else smppb_settings_page();
     }
     public static function globalStyle(): void
     {
@@ -172,7 +188,7 @@ final class Studio
     public static function export($item, $id): array
     {
         $data = self::data($id);
-        $item['simplepdf5'] = ['css'=>$data['css'], 'project'=>$data['project'], 'mode'=>$data['mode']];
+        $item['simplepdf5'] = ['css'=>$data['css'], 'project'=>$data['project'], 'mode'=>$data['mode'], 'form_fields'=>$data['form_fields'], 'form_enabled'=>$data['form_enabled']];
         return $item;
     }
     public static function validateBundle($result, $bundle)
@@ -208,7 +224,7 @@ final class Studio
             catch (\InvalidArgumentException $e) { return; }
         }
         // update_post_meta redirects revision IDs to their parent: use metadata directly.
-        foreach (['_smppb_template_code'=>'html',self::CSS=>'css',self::PROJECT=>'project',self::MODE=>'mode'] as $key=>$field) update_metadata('post', $revisionId, $key, wp_slash($data[$field]));
+        foreach (['_smppb_template_code'=>'html',self::CSS=>'css',self::PROJECT=>'project',self::MODE=>'mode',Forms::FIELDS=>'form_fields',Forms::ENABLED=>'form_enabled'] as $key=>$field) update_metadata('post', $revisionId, $key, wp_slash($data[$field]));
     }
     public static function restoreRevision($id, $revisionId): void
     {

@@ -40,4 +40,16 @@ jobs:
           pdftotext -layout /tmp/simplepdf-v5-test.pdf /tmp/simplepdf-v5-test.txt
           pdftotext -layout /tmp/simplepdf-v5-generic.pdf /tmp/simplepdf-v5-generic.txt
           pdftotext -layout /tmp/simplepdf-v5-starter.pdf /tmp/simplepdf-v5-starter.txt
+          pdftotext -layout /tmp/simplepdf-number-on.pdf /tmp/simplepdf-number-on.txt
+          pdftotext -layout /tmp/simplepdf-number-off.pdf /tmp/simplepdf-number-off.txt
+          pdftotext -layout /tmp/simplepdf-legacy.pdf /tmp/simplepdf-legacy.txt
           python3 v5/tests/pdf_text.py
+      - uses: actions/upload-artifact@v4
+        if: matrix.php == '8.3'
+        with:
+          name: simplepdf-dev11-layouts
+          path: |
+            /tmp/simplepdf-v5-starter.pdf
+            /tmp/simplepdf-legacy.pdf
+            /tmp/simplepdf-number-on.pdf
+            /tmp/simplepdf-number-off.pdf

@@ -14,7 +14,7 @@ final class DompdfEngine implements PdfEngine
         if (!in_array($format, ['A4','A5','Letter'], true) || !in_array($orientation, ['P','L'], true)) throw new \InvalidArgumentException('Invalid page settings.');
         $this->autoload = $autoload;
         $this->tempRoot = $tempRoot;
-        $this->options = ['format'=>$format, 'orientation'=>$orientation];
+        $this->options = ['format'=>$format, 'orientation'=>$orientation, 'numbering'=>PageNumbers::validate($options['numbering'] ?? [])];
     }
     public function render(string $html, string $title): string
     {
@@ -39,13 +39,22 @@ final class DompdfEngine implements PdfEngine
             $pdf = new \Dompdf\Dompdf($options);
             $pdf->setPaper($this->options['format'], $this->options['orientation'] === 'L' ? 'landscape' : 'portrait');
             $numbered = strpos($html, '{PAGENO}') !== false || strpos($html, '{nbpg}') !== false;
+            $numbering = $this->options['numbering'];
+            $numbered = $numbering['mode']==='on' || ($numbering['mode']==='auto' && $numbered);
             $html = self::legacyMarkup($html);
             $pdf->loadHtml($html, 'UTF-8');
             $pdf->addInfo('Title', $title);
             $pdf->render();
             if ($numbered) {
-                $font = $pdf->getFontMetrics()->getFont('DejaVu Sans', 'normal');
-                $pdf->getCanvas()->page_text(36, $pdf->getCanvas()->get_height() - 24, 'Page {PAGE_NUM} of {PAGE_COUNT}', $font, 8, [0.35,0.35,0.35]);
+                $pdf->getCanvas()->page_script(static function ($page, $pages, $canvas, $metrics) use ($numbering): void {
+                    $font = $metrics->getFont('DejaVu Sans', 'normal');
+                    $text = strtr($numbering['text'], ['{page}'=>(string)$page, '{pages}'=>(string)$pages]);
+                    $width = $metrics->getTextWidth($text, $font, $numbering['size']);
+                    $x = $numbering['align']==='center' ? ($canvas->get_width()-$width)/2 : ($numbering['align']==='right' ? $canvas->get_width()-36-$width : 36);
+                    $offset = $numbering['offset']*72/25.4;
+                    $y = $numbering['position']==='top' ? $offset : $canvas->get_height()-$offset-$numbering['size'];
+                    $canvas->text(max(0,$x), $y, $text, $font, $numbering['size'], [0.35,0.35,0.35]);
+                });
             }
             return $pdf->output();
         } finally {
@@ -61,7 +70,7 @@ final class DompdfEngine implements PdfEngine
             return '<div style="position:fixed;left:0;right:0;' . $position . '">' . $m[2] . '</div>';
         }, $html);
         $html = preg_replace('~<sethtmlpage(?:header|footer)\b[^>]*\/?>~i', '', $html);
-        $html = preg_replace('~(?:Page\s*)?\{PAGENO\}(?:\s*of\s*\{nbpg\})?|\{nbpg\}~i', '', $html);
+        $html = preg_replace('~(?:Page\s*)?\{PAGENO\}(?:\s*(?:of|/)\s*\{nbpg\})?|\{nbpg\}~i', '', $html);
         $html = str_ireplace('dejavusans', 'DejaVu Sans', $html);
         return $html;
     }

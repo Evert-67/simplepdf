@@ -1,5 +1,5 @@
 <?php
-foreach (['FieldValues','TextBinding','DocumentTemplate','ChecklistDocument','PdfEngine','DompdfEngine'] as $class) {
+foreach (['FieldValues','TextBinding','DocumentTemplate','ChecklistDocument','PdfEngine','PageNumbers','DompdfEngine'] as $class) {
     require __DIR__ . '/../simplepdf/src/' . $class . '.php';
 }
 use CodePug\SimplePDF\ChecklistDocument;
@@ -19,7 +19,15 @@ try {
     $starter = file_get_contents(__DIR__ . '/../simplepdf/includes/templates/default-template.txt');
     $css = file_get_contents(__DIR__ . '/../simplepdf/includes/templates/default-template.css');
     $content = implode('', array_map(fn($i)=>'<p>STARTER_' . sprintf('%03d', $i) . ' Document body line.</p>', range(1,100)));
+    $starter = str_replace(['[pdf_company_logo width="180" height="100"]','[pdf_company_details]'], ['LOGO_MARKER','BRAND_MARKER'], $starter);
     $starter = str_replace(['[site_logo width="180" height="100"]','[site_name]','[site_url]','[post_title]','[post_content]','[copyright_year]','[post_author]','[page_number]'], ['LOGO_MARKER','BRAND_MARKER','example.test','TITLE_MARKER',$content,'2026','AUTHOR_MARKER','{PAGENO} of {nbpg}'], $starter);
     file_put_contents('/tmp/simplepdf-v5-starter.pdf', $engine->render('<html><head><style>'.$css.'</style></head><body>'.$starter.'</body></html>', 'Starter layout'));
+    foreach (['on','off'] as $mode) {
+        $numbered = new DompdfEngine(__DIR__ . '/../simplepdf/vendor/autoload.php', $root, ['numbering'=>['mode'=>$mode,'text'=>'Sheet {page} / {pages}','align'=>'right','position'=>'top']]);
+        file_put_contents('/tmp/simplepdf-number-'.$mode.'.pdf', $numbered->render('<p>FIRST_PAGE</p><pagebreak/><p>SECOND_PAGE</p>', 'Number settings'));
+    }
+    $legacy = file_get_contents(__DIR__ . '/../../simple-mpdf-print-button/includes/templates/default-template.txt');
+    $legacy = str_replace(['[post_title]','[post_content]','[page_number]'], ['LEGACY_TITLE','LEGACY_CONTENT','{PAGENO} of {nbpg}'], $legacy);
+    file_put_contents('/tmp/simplepdf-legacy.pdf', $engine->render($legacy, 'Legacy compatibility'));
     echo "Real Dompdf export and cleanup passed\n";
 } finally { rmdir($root); }

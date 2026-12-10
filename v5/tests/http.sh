@@ -43,3 +43,24 @@ assert 'id="template_content"' not in editor, 'Old editor must be replaced'
 assert 'Field templates (5.0)' not in editor and 'Checklist example' not in editor
 PY
 echo 'Actual HTTP PDF route, private-content denial and authenticated editor/settings pages passed'
+
+python3 - <<'PYHTTP'
+import json,urllib.parse,urllib.request,urllib.error
+fixture=json.load(open('/tmp/simplepdf-browser.json'))
+request=dict(fixture['request'],action='simplepdf_form_pdf')
+url='http://127.0.0.1:8080/wp-admin/admin-post.php'
+with urllib.request.urlopen(url,urllib.parse.urlencode(request).encode()) as response:
+    data=response.read()
+    assert response.headers['Content-Type'].startswith('application/pdf') and data.startswith(b'%PDF-')
+    open('/tmp/simplepdf-form-http.pdf','wb').write(data)
+for changes,expected in [({'nonce':'bad'},403),({'fields':'{"unknown":"value"}'},400)]:
+    try:
+        urllib.request.urlopen(url,urllib.parse.urlencode(dict(request,**changes)).encode())
+        raise AssertionError('Invalid form request accepted')
+    except urllib.error.HTTPError as error:
+        assert error.code==expected,(error.code,expected)
+print('Public form HTTP PDF, nonce and unknown-field rejection passed')
+PYHTTP
+if [ "${SIMPLEPDF_BROWSER_TESTS:-0}" = 1 ]; then
+  (cd "$GITHUB_WORKSPACE/v5/browser-tests" && npm test)
+fi
