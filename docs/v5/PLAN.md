@@ -1,3 +1,5 @@
+> **Dev.10:** Approved letterhead is the default for new templates; WordPress CodeMirror is restored for HTML/CSS. Shared PDF styles remain separate from website controls. Next: generic form capture/named fields, central company details, configurable page numbers, and real-template visual acceptance.
+
 > **Current dev.9 decision:** GrapesJS removed at the user's request. Use a simple HTML/CSS editor with Dompdf and one shared house style. Prior visual project metadata is retained, not executed. Earlier visual-editor descriptions below are historical. See [current guide](../../v5/README.md).
 
 # Current decision — dev.8

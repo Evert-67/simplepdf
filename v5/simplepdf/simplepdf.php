@@ -2,7 +2,7 @@
 /**
  * Plugin Name: CodePug SimplePDF 5 Development Preview
  * Description: Development preview of integrated forms and PDF export. Not a production replacement for 4.4.
- * Version: 5.0.0-dev.9
+ * Version: 5.0.0-dev.10
  * Requires at least: 6.3
  * Requires PHP: 8.0
  * Author: CodePug

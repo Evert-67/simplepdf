@@ -30,7 +30,7 @@ jobs:
       - name: PHP syntax
         run: find simple-mpdf-print-button tests -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: JavaScript syntax
-        run: for file in simple-mpdf-print-button/assets/*.js; do node --check "$file"; done
+        run: for file in simple-mpdf-print-button/assets/*.js v5/simplepdf/assets/*.js; do node --check "$file"; done
       - name: Install locked mPDF dependencies
         working-directory: simple-mpdf-print-button
         run: composer install --no-dev --prefer-dist --no-interaction --no-progress
@@ -48,7 +48,7 @@ jobs:
         run: |
           composer install --working-dir=v5/simplepdf --no-dev --prefer-dist --no-interaction
           python3 v5/scripts/build.py /tmp/simplepdf-v5-build
-          wp plugin install /tmp/simplepdf-v5-build/codepug-simplepdf-5.0.0-dev.9.zip --path=/tmp/simplepdf-wp
+          wp plugin install /tmp/simplepdf-v5-build/codepug-simplepdf-5.0.0-dev.10.zip --path=/tmp/simplepdf-wp
           wp plugin activate codepug-simplepdf-v5 --path=/tmp/simplepdf-wp
           wp eval-file "$GITHUB_WORKSPACE/v5/tests/wordpress.php" --path=/tmp/simplepdf-wp
           wp eval-file "$GITHUB_WORKSPACE/tests/wordpress.php" --path=/tmp/simplepdf-wp
@@ -64,8 +64,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: matrix.php == '8.3'
         with:
-          name: codepug-simplepdf-5.0.0-dev.9
-          path: /tmp/simplepdf-v5-build/codepug-simplepdf-5.0.0-dev.9.zip
+          name: codepug-simplepdf-5.0.0-dev.10
+          path: /tmp/simplepdf-v5-build/codepug-simplepdf-5.0.0-dev.10.zip
       - name: Import standalone website page
         run: |
           wp plugin install wordpress-importer --activate --path=/tmp/simplepdf-wp

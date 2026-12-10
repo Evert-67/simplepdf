@@ -8,6 +8,15 @@ studio_assert(has_filter('smppb_template_document', [Studio::class,'compose']) !
 studio_assert(!has_action('save_post_pdf_template', 'smppb_save_codemirror_code'), 'Legacy editor save must be replaced');
 $id = wp_insert_post(['post_type'=>'pdf_template','post_status'=>'publish','post_title'=>'Visual lifecycle']);
 $original = get_post_meta($id, '_smppb_template_code', true);
+$starterCss = get_post_meta($id, Studio::CSS, true);
+studio_assert(strpos($original,'class="pdf-header"')!==false && strpos($original,'[post_content]')!==false, 'New template lacks approved letterhead');
+studio_assert(strpos($starterCss,'margin: 50mm 20mm 30mm')!==false && strpos($starterCss,'font-size: 10pt')!==false, 'Starter CSS missing');
+wp_update_post(['ID'=>$id,'post_excerpt'=>'Updated description']);
+studio_assert(get_post_meta($id,Studio::CSS,true)===$starterCss, 'Update rewrote starter CSS');
+$explicit = wp_insert_post(['post_type'=>'pdf_template','post_status'=>'draft','post_title'=>'Explicit metadata','meta_input'=>['_smppb_template_code'=>'<p>Custom</p>',Studio::CSS=>'p{color:navy}']]);
+studio_assert(get_post_meta($explicit,'_smppb_template_code',true)==='<p>Custom</p>' && get_post_meta($explicit,Studio::CSS,true)==='p{color:navy}', 'Defaults overwrote supplied metadata');
+wp_delete_post($explicit,true);
+
 $html = '<h1>[post_title]</h1><p class="shared">Zoë &amp; O\'Reilly</p>';
 $css = 'h1{color:#004678} .shared:after{content:"\\2192"}';
 $project = wp_json_encode(['pages'=>[['frames'=>[['component'=>['type'=>'wrapper','components'=>[['tagName'=>'h1','content'=>'[post_title]']]]]]]],'assets'=>[],'styles'=>[]]);
@@ -39,6 +48,10 @@ $bundle=smppb_template_bundle([$id]);
 studio_assert(!is_wp_error($bundle) && $bundle['templates'][0]['simplepdf5']['project']===$project,'Export lost visual state');
 $copy=smppb_duplicate_template($id);
 studio_assert(!is_wp_error($copy) && get_post_meta($copy,Studio::CSS,true)===$css && get_post_meta($copy,Studio::PROJECT,true)===$project,'Duplicate lost visual state');
+$legacy=$bundle;unset($legacy['templates'][0]['simplepdf5']);
+$legacyIds=smppb_import_bundle($legacy);
+studio_assert(!is_wp_error($legacyIds) && get_post_meta($legacyIds[0],Studio::CSS,true)==='', 'Legacy import inherited starter CSS');
+wp_delete_post($legacyIds[0],true);
 $bad=$bundle;$bad['templates'][0]['simplepdf5']['project']='{broken';
 studio_assert(is_wp_error(smppb_import_bundle($bad)), 'Malformed project import accepted');
 $bad=$bundle;$bad['templates'][0]['simplepdf5']['css']='</style><script>bad</script>';

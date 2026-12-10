@@ -14,6 +14,8 @@ final class Studio
         remove_action('save_post_pdf_template', 'smppb_save_codemirror_code');
         remove_action('admin_enqueue_scripts', 'smppb_enqueue_codemirror_assets');
         add_action('save_post_pdf_template', [self::class, 'save']);
+        remove_action('wp_insert_post', 'smppb_set_default_template_code');
+        add_action('wp_insert_post', [self::class, 'defaults'], 10, 3);
         add_action('add_meta_boxes', static function (): void {
             remove_meta_box('smppb_template_code', 'pdf_template', 'normal');
             add_meta_box('simplepdf-studio', 'Template editor', [self::class, 'editor'], 'pdf_template', 'normal', 'high');
@@ -38,6 +40,17 @@ final class Studio
         add_filter('wp_save_post_revision_post_has_changed', [self::class, 'revisionChanged'], 10, 3);
         add_action('_wp_put_post_revision', [self::class, 'revision']);
         add_action('wp_restore_post_revision', [self::class, 'restoreRevision'], 10, 2);
+    }
+    public static function defaults($id, $post, $update): void
+    {
+        if ($update || $post->post_type !== 'pdf_template' || wp_is_post_revision($id)) return;
+        // Seed new templates only; preserve explicit meta_input and all existing templates.
+        foreach (['_smppb_template_code'=>'default-template.txt', self::CSS=>'default-template.css'] as $key=>$file) {
+            if (!metadata_exists('post', $id, $key)) {
+                $content = file_get_contents(SMPPB_PATH . 'includes/templates/' . $file);
+                if ($content !== false) add_post_meta($id, $key, wp_slash($content), true);
+            }
+        }
     }
     public static function validate(array $data): array
     {
@@ -99,8 +112,19 @@ final class Studio
     public static function assets(): void
     {
         $screen = get_current_screen();
-        if (!$screen || $screen->post_type !== 'pdf_template' || $screen->base !== 'post' || !current_user_can('manage_options')) return;
-        wp_enqueue_style('simplepdf-studio', SMPPB_URL . 'assets/studio.css', [], '5.0.0-dev.9');
+        if (!$screen || !current_user_can('manage_options')) return;
+        $template = $screen->post_type === 'pdf_template' && $screen->base === 'post';
+        $style = isset($_GET['page'], $_GET['section']) && $_GET['page'] === 'smppb_settings' && $_GET['section'] === 'style';
+        if (!$template && !$style) return;
+        wp_enqueue_style('simplepdf-studio', SMPPB_URL . 'assets/studio.css', [], '5.0.0-dev.10');
+        $fields = [];
+        foreach ($template ? ['sp-html-code'=>'text/html', 'sp-css-code'=>'text/css'] : ['sp-global-css'=>'text/css'] as $id=>$type) {
+            $settings = wp_enqueue_code_editor(['type'=>$type, 'codemirror'=>['lineNumbers'=>true, 'indentUnit'=>4, 'tabSize'=>4, 'lineWrapping'=>true]]);
+            if ($settings !== false) $fields[$id] = $settings;
+        }
+        if (!$fields) return; // WordPress user preference: keep accessible textareas.
+        wp_enqueue_script('simplepdf-code-editors', SMPPB_URL . 'assets/code-editors.js', ['code-editor'], '5.0.0-dev.10', true);
+        wp_add_inline_script('simplepdf-code-editors', 'window.simplepdfCodeEditors = ' . wp_json_encode($fields) . ';', 'before');
     }
     public static function editor($post): void
     {
@@ -110,25 +134,29 @@ final class Studio
         echo '<div id="simplepdf-studio"><p>Edit your template below. Use Save &amp; Test PDF to preview the result.</p>';
         echo '<label for="sp-html-code">HTML and WordPress shortcodes</label><textarea class="large-text code" id="sp-html-code" name="smppb_template_code" rows="22">' . esc_textarea($data['html']) . '</textarea>';
         echo '<label for="sp-css-code">Template CSS</label><textarea class="large-text code" id="sp-css-code" name="simplepdf_css" rows="12">' . esc_textarea($data['css']) . '</textarea>';
-        echo '<p>Additional styling for this template. The shared house style is applied first.</p><details><summary>Shared house style (read only here)</summary><pre>' . esc_html((string)get_option(self::GLOBAL_CSS, '')) . '</pre><p>Edit it in Simple PDF Print → Settings → Shared house style.</p></details></div>';
+        echo '<p>Only this template: layout, page margins and specific styling. The PDF house style is applied first; template rules can override it.</p><details><summary>PDF house style (read only here)</summary><pre>' . esc_html((string)get_option(self::GLOBAL_CSS, '')) . '</pre><p>Edit it in Simple PDF Print → Settings → PDF house style.</p></details></div>';
     }
 
     public static function settings(): void
     {
         if (!current_user_can('manage_options')) return;
         $style = isset($_GET['section']) && $_GET['section'] === 'style';
-        echo '<div class="wrap"><nav class="nav-tab-wrapper"><a class="nav-tab" href="' . esc_url(admin_url('admin.php?page=smppb_settings')) . '">General settings</a><a class="nav-tab" href="' . esc_url(admin_url('admin.php?page=smppb_settings&section=style')) . '">Shared house style</a></nav></div>';
-        if ($style) self::globalStyle(); else smppb_settings_page();
+        echo '<div class="wrap"><nav class="nav-tab-wrapper"><a class="nav-tab" href="' . esc_url(admin_url('admin.php?page=smppb_settings')) . '">Buttons &amp; PDF output</a><a class="nav-tab" href="' . esc_url(admin_url('admin.php?page=smppb_settings&section=style')) . '">PDF house style</a></nav></div>';
+        if ($style) self::globalStyle();
+        else {
+            echo '<div class="wrap"><p>Website controls: button placement, appearance and template selection. PDF output: opening/downloading, filenames and access. Document typography and colours belong under <strong>PDF house style</strong>; page layout belongs in each template.</p></div>';
+            smppb_settings_page();
+        }
     }
     public static function globalStyle(): void
     {
         if (!current_user_can('manage_options')) return;
-        echo '<div class="wrap"><h2>Shared PDF house style — Free</h2><p>Applied to all PDF templates. Additional template CSS can override this style. This does not change your website theme.</p>';
+        echo '<div class="wrap"><h2>PDF house style — Free</h2><p>Shared CSS for all PDF documents, such as fonts and brand colours. This does not style website buttons. Template CSS is applied afterwards; normal selector specificity still applies. The starter template has its own typography: remove or adjust those rules if you want it to inherit your shared styles. Leave this empty to use template styling only.</p>';
         if (isset($_GET['simplepdf_style_saved'])) echo '<div class="notice notice-success inline"><p>Shared PDF style saved.</p></div>';
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="simplepdf_save_style">';
         wp_nonce_field('simplepdf_save_style');
         echo '<label for="sp-global-css">Global CSS</label><textarea id="sp-global-css" class="large-text code" name="css" rows="15">' . esc_textarea((string)get_option(self::GLOBAL_CSS, '')) . '</textarea>';
-        submit_button('Save shared house style');
+        submit_button('Save PDF house style');
         echo '</form></div>';
     }
     public static function saveGlobalStyle(): void
@@ -162,6 +190,7 @@ final class Studio
     public static function import($id, $item): void
     {
         if (isset($item['simplepdf5'])) self::write($id, self::validate(['html'=>$item['code']] + $item['simplepdf5']));
+        else update_post_meta($id, self::CSS, ''); // Legacy imports must not inherit starter layout.
     }
     public static function revisionChanged($changed, $lastRevision, $post): bool
     {

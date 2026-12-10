@@ -39,4 +39,5 @@ jobs:
           php v5/tests/pdf.php
           pdftotext -layout /tmp/simplepdf-v5-test.pdf /tmp/simplepdf-v5-test.txt
           pdftotext -layout /tmp/simplepdf-v5-generic.pdf /tmp/simplepdf-v5-generic.txt
+          pdftotext -layout /tmp/simplepdf-v5-starter.pdf /tmp/simplepdf-v5-starter.txt
           python3 v5/tests/pdf_text.py
