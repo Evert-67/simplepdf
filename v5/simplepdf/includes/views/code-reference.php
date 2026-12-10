@@ -11,10 +11,16 @@
 <tr><td><code>[print_pdf_button template="123" post_id="456" class="my-button"]</code></td><td>Export another readable post and add your own CSS class.</td></tr>
 </tbody></table>
 <p><strong>Icon:</strong> inherit, none, document, download, print. <strong>Output:</strong> inherit, inline, download. <strong>Size:</strong> inherit, theme, small, normal, large. <strong>Align:</strong> left, center, right. <strong>Width:</strong> auto or a value in px, %, em, rem or vw. Colours are configured globally in Settings. Omitted icon/output/size attributes inherit their global defaults.</p>
+<p><code>[simplepdf_form_button template="123" form="your-form-id" label="Download PDF"]</code> downloads current values from the configured HTML form. Enable and define form fields in that template first.</p>
 <h2>Content shortcodes inside PDF templates</h2>
 <table class="widefat striped"><thead><tr><th>Shortcode</th><th>Value</th></tr></thead><tbody>
 <?php
 $codes=[
+'[pdf_company_details]'=>'Shared company address/contact block.',
+'[pdf_company field="phone"]'=>'Company field: name, address, postcode, city, phone, email or website.',
+'[pdf_company_logo width="180" height="100"]'=>'Shared PDF logo; falls back to the website logo.',
+'[form_field name="customer"]'=>'Escaped current form value, for text content only.',
+'[form_fields]'=>'Table of configured form labels and current values.',
 '[post_content]'=>'Formatted source content; PDF controls are suppressed.',
 '[post_title]'=>'Source title.',
 '[post_author]'=>'Author display name.',
@@ -30,7 +36,7 @@ $codes=[
 '[post_id]'=>'Source post ID.',
 '[post_status]'=>'Source post status.',
 '[post_type]'=>'Source post type.',
-'[page_number]'=>'Page numbering at the bottom of each PDF page.',
+'[page_number]'=>'Enables automatic numbering using Settings → Page numbers.',
 '[pagebreak]'=>'Start a new PDF page.',
 '[copyright_year]'=>'Current year with copyright symbol.',
 '[copyright_year 2022]'=>'The specified year with copyright symbol.',

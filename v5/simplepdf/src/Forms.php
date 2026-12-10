@@ -86,8 +86,9 @@ final class Forms
     }
     private static function escape(string $value): string
     {
+        // Hex bracket entities survive WordPress unescape_invalid_shortcodes.
         // Prevent user text from being reinterpreted as shortcodes or PDF page tokens.
-        return nl2br(strtr(esc_html($value),['['=>'&#91;',']'=>'&#93;','{'=>'&#123;','}'=>'&#125;']),false);
+        return nl2br(strtr(esc_html($value),['['=>'&#x5B;',']'=>'&#x5D;','{'=>'&#123;','}'=>'&#125;']),false);
     }
     public static function field($atts): string
     {
