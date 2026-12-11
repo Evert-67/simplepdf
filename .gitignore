@@ -4,3 +4,10 @@
 .env
 wp-config.php
 *.log
+
+/v5/simplepdf/vendor/
+/v5/editor/node_modules/
+/v5/editor/test-results/
+
+/v5/browser-tests/node_modules/
+/v5/browser-tests/test-results/

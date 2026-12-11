@@ -1,0 +1,84 @@
+@page {
+    size: A4;
+    margin: 50mm 20mm 30mm;
+}
+
+body {
+    margin: 0;
+    font-family: "DejaVu Sans", sans-serif;
+    font-size: 10pt;
+    line-height: 1.4;
+    color: #535353;
+}
+
+/* Repeated header in the top margin */
+.pdf-header {
+    position: fixed;
+    top: -38mm;
+    left: 0;
+    right: 0;
+    padding-bottom: 4mm;
+    border-bottom: 1px solid #fbc523;
+}
+
+.header-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.header-table td {
+    padding: 0;
+    vertical-align: top;
+}
+
+.header-logo {
+    width: 55%;
+}
+
+.header-logo img {
+    width: auto;
+    height: auto;
+    max-width: 45mm;
+    max-height: 25mm;
+}
+
+.header-address {
+    width: 45%;
+    font-size: 9pt;
+    line-height: 1.35;
+    text-align: right;
+}
+
+/* Document content */
+.document-title {
+    margin: 0 0 6mm;
+    font-size: 14pt;
+    line-height: 1.25;
+    color: #08436b;
+}
+
+.document-content {
+    font-size: 10pt;
+}
+
+.document-content p {
+    margin: 0 0 3mm;
+}
+
+.document-content h1 { font-size: 14pt; }
+.document-content h2 { font-size: 12pt; }
+.document-content h3 { font-size: 11pt; }
+
+/* Repeated footer in the bottom margin */
+.pdf-footer {
+    position: fixed;
+    bottom: -16mm;
+    left: 0;
+    right: 0;
+    padding-top: 3mm;
+    border-top: 1px solid #cccccc;
+    font-size: 8pt;
+    line-height: 1.3;
+    text-align: center;
+    color: #777777;
+}

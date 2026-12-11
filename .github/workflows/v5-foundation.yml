@@ -1,0 +1,55 @@
+name: SimplePDF 5 foundation
+on:
+  push:
+    branches: [v5-foundation]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.0', '8.3', '8.4']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          extensions: dom, mbstring, gd
+          tools: composer
+      - name: PHP syntax
+        run: find v5 -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Named fields, escaping and validation
+        run: |
+          php v5/tests/core.php
+          php v5/tests/checklist.php
+          php v5/tests/templates.php
+      - name: Validate dependency lock
+        run: composer validate --working-dir=v5/simplepdf --no-check-publish --no-check-all
+      - name: Install locked PDF dependencies
+        run: composer install --working-dir=v5/simplepdf --no-dev --prefer-dist --no-interaction
+      - name: Install PDF text verifier
+        run: sudo apt-get update -qq && sudo apt-get install -y poppler-utils
+      - name: Generate and verify PDF
+        run: |
+          php v5/tests/pdf.php
+          pdftotext -layout /tmp/simplepdf-v5-test.pdf /tmp/simplepdf-v5-test.txt
+          pdftotext -layout /tmp/simplepdf-v5-generic.pdf /tmp/simplepdf-v5-generic.txt
+          pdftotext -layout /tmp/simplepdf-v5-starter.pdf /tmp/simplepdf-v5-starter.txt
+          pdftotext -layout /tmp/simplepdf-number-on.pdf /tmp/simplepdf-number-on.txt
+          pdftotext -layout /tmp/simplepdf-number-off.pdf /tmp/simplepdf-number-off.txt
+          pdftotext -layout /tmp/simplepdf-legacy.pdf /tmp/simplepdf-legacy.txt
+          python3 v5/tests/pdf_text.py
+      - uses: actions/upload-artifact@v4
+        if: matrix.php == '8.3'
+        with:
+          name: simplepdf-dev11-layouts
+          path: |
+            /tmp/simplepdf-v5-starter.pdf
+            /tmp/simplepdf-legacy.pdf
+            /tmp/simplepdf-number-on.pdf
+            /tmp/simplepdf-number-off.pdf

@@ -1,0 +1,55 @@
+<?php
+use CodePug\SimplePDF\Forms;
+use CodePug\SimplePDF\Studio;
+use CodePug\SimplePDF\DocumentSettings;
+use CodePug\SimplePDF\PageNumbers;
+use CodePug\SimplePDF\Compatibility;
+function feature_assert($ok,$message) { if (!$ok) throw new RuntimeException($message); }
+function feature_reject(callable $fn) {try {$fn();}catch(InvalidArgumentException|RuntimeException $e){return;}throw new RuntimeException('Invalid input accepted');}
+wp_set_current_user(get_user_by('login','testadmin')->ID);
+$company=DocumentSettings::validateCompany(['name'=>'<b>Acme</b>','address'=>'Street 1','city'=>'Town','logo_id'=>'0']);
+feature_assert($company['name']==='Acme','Company HTML not sanitized');
+feature_reject(fn()=>DocumentSettings::validateCompany(['website'=>'javascript:alert(1)']));
+feature_reject(fn()=>PageNumbers::validate(['size'=>100]));
+feature_reject(fn()=>PageNumbers::validate(['text'=>'<b>{page}</b>']));
+update_option(DocumentSettings::COMPANY,$company);
+feature_assert(strpos(do_shortcode('[pdf_company_details]'),'Street 1')!==false,'Company shortcode missing');
+feature_assert(count(Compatibility::inspect('<htmlpageheader>Header</htmlpageheader>','div{display:flex}'))===2,'Compatibility checks missed legacy layout');
+$definitions="customer | Customer | text\naccepted | Accepted | checkbox\noptions | Options | list";
+$schema=Forms::schema($definitions);
+feature_reject(fn()=>Forms::schema("x | X | text\nx | Y | text"));
+feature_reject(fn()=>Forms::validateValues($schema,['unknown'=>'bad']));
+feature_reject(fn()=>Forms::validateValues($schema,['options'=>['x',['nested']]]));
+feature_reject(fn()=>Forms::validateValues(Forms::schema('date | Date | date'),['date'=>'2026-02-31']));
+feature_reject(fn()=>Forms::validateValues(Forms::schema('amount | Amount | number'),['amount'=>'<script>']));
+$value='<script>alert(1)</script>[site_name]{PAGENO}';
+$output=Forms::withValues($schema,['customer'=>$value],fn()=>do_shortcode('[form_field name="customer"]'));
+feature_assert(strpos($output,'<script>')===false && strpos($output,'[site_name]')===false && strpos($output,'{PAGENO}')===false,'Field value interpreted as markup');
+feature_assert(do_shortcode('[form_fields]')==='','Values leaked across renders');
+$template=wp_insert_post(['post_type'=>'pdf_template','post_status'=>'publish','post_title'=>'Form test']);
+$_POST=wp_slash(['smppb_template_nonce'=>wp_create_nonce('smppb_template'),'smppb_template_code'=>'<h1>Form result</h1>[form_fields]','simplepdf_css'=>'body{font-family:DejaVu Sans}','simplepdf_form_fields'=>$definitions,'simplepdf_form_enabled'=>'1']);
+wp_update_post(['ID'=>$template,'post_title'=>'Form test saved']);$_POST=[];
+feature_assert(get_post_meta($template,Forms::FIELDS,true)===$definitions,'Form schema did not save');
+$revisions=wp_get_post_revisions($template);$revision=reset($revisions);
+feature_assert(get_post_meta($revision->ID,Forms::FIELDS,true)===$definitions,'Revision lost form schema');
+$bundle=smppb_template_bundle([$template]);
+feature_assert($bundle['templates'][0]['simplepdf5']['form_fields']===$definitions,'Export lost form schema');
+$copy=smppb_duplicate_template($template);
+feature_assert(!is_wp_error($copy) && get_post_meta($copy,Forms::ENABLED,true)==='1','Duplicate lost form configuration');wp_delete_post($copy,true);
+$source=wp_insert_post(['post_type'=>'page','post_status'=>'publish','post_title'=>'Form fixture','post_content'=>'<form id="test-form"><label>Name <input name="customer" required></label><label>Accepted <input type="checkbox" name="accepted"></label><select name="options[]" multiple><option>First</option><option>Second</option></select></form>[simplepdf_form_button template="'.$template.'" form="test-form"]']);
+$originalContent=get_post_field('post_content',$source);
+wp_set_current_user(0);
+$request=['template'=>(string)$template,'source'=>(string)$source,'nonce'=>wp_create_nonce('simplepdf_form_'.$template.'_'.$source),'fields'=>wp_json_encode(['customer'=>'HTTP_FORM_VALUE','accepted'=>'1','options'=>['A','B']])];
+feature_assert(Forms::authorize($request)['values']['accepted']==='Yes','Anonymous public form rejected');
+$bad=$request;$bad['nonce']='invalid';feature_reject(fn()=>Forms::authorize($bad));
+wp_update_post(['ID'=>$source,'post_status'=>'private']);feature_reject(fn()=>Forms::authorize($request));
+wp_update_post(['ID'=>$source,'post_status'=>'publish','post_password'=>'secret']);feature_reject(fn()=>Forms::authorize($request));
+wp_update_post(['ID'=>$source,'post_password'=>'']);
+update_option('smppb_require_login',1);feature_reject(fn()=>Forms::authorize($request));delete_option('smppb_require_login');
+// Anonymous permission fixtures trigger WordPress KSES during updates; restore the actual admin-authored form.
+wp_set_current_user(get_user_by('login','testadmin')->ID);
+wp_update_post(['ID'=>$source,'post_content'=>wp_slash($originalContent)]);
+wp_set_current_user(0);
+file_put_contents('/tmp/simplepdf-browser.json',wp_json_encode(['template'=>$template,'source'=>$source,'request'=>$request]));
+delete_option(DocumentSettings::COMPANY);
+echo "Company settings, numbering validation, compatibility, form schema/escaping/persistence and access checks passed\n";

@@ -1,0 +1,5 @@
+#simplepdf-studio textarea.code{font-size:13px;line-height:1.55;tab-size:2}
+#simplepdf-studio label{display:block;font-weight:600;margin:16px 0 8px}
+#simplepdf-studio details > pre{white-space:pre-wrap;max-height:250px;overflow:auto;background:#f6f7f7;padding:12px}
+#simplepdf-studio .CodeMirror{border:1px solid #8c8f94;height:380px;font-size:13px;line-height:1.5}
+#simplepdf-studio .CodeMirror + label{margin-top:20px}

@@ -1,0 +1,15 @@
+.codepug-simplepdf .codepug-heading { display:flex; align-items:center; gap:12px; }
+.codepug-simplepdf .codepug-logo { width:48px; height:48px; object-fit:contain; }
+.codepug-simplepdf .codepug-accent { border-top:2px solid #4285a0; padding-top:12px; }
+.codepug-simplepdf .codepug-columns { display:grid; grid-template-columns:2fr 3fr; gap:24px; max-width:1100px; }
+.codepug-simplepdf .codepug-columns input, .codepug-simplepdf textarea { width:100%; max-width:100%; }
+.codepug-simplepdf .codepug-columns label { display:block; margin-bottom:5px; font-weight:600; }
+.codepug-simplepdf .codepug-checklist { max-width:1100px; }
+@media (max-width:782px) { .codepug-simplepdf .codepug-columns { grid-template-columns:1fr; } }
+
+.codepug-simplepdf h1 small{font-size:14px;color:#646970;}
+.codepug-simplepdf .widefat{margin:20px 0;max-width:1200px;}
+.codepug-simplepdf h2{border-left:3px solid #4285a0;padding-left:10px;}
+.codepug-simplepdf form{max-width:1100px;}
+
+.cp-editor-grid{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:20px;align-items:start}.cp-editor-sidebar{grid-column:2;grid-row:1;background:#fff;border:1px solid #c3c4c7;padding:15px}.cp-editor-main{grid-column:1;grid-row:1;background:#fff;border:1px solid #c3c4c7;padding:15px}@media(max-width:900px){.cp-editor-grid{display:block}.cp-editor-sidebar{margin-bottom:20px}}
