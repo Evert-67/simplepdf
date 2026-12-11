@@ -37,6 +37,7 @@ feature_assert($bundle['templates'][0]['simplepdf5']['form_fields']===$definitio
 $copy=smppb_duplicate_template($template);
 feature_assert(!is_wp_error($copy) && get_post_meta($copy,Forms::ENABLED,true)==='1','Duplicate lost form configuration');wp_delete_post($copy,true);
 $source=wp_insert_post(['post_type'=>'page','post_status'=>'publish','post_title'=>'Form fixture','post_content'=>'<form id="test-form"><label>Name <input name="customer" required></label><label>Accepted <input type="checkbox" name="accepted"></label><select name="options[]" multiple><option>First</option><option>Second</option></select></form>[simplepdf_form_button template="'.$template.'" form="test-form"]']);
+$originalContent=get_post_field('post_content',$source);
 wp_set_current_user(0);
 $request=['template'=>(string)$template,'source'=>(string)$source,'nonce'=>wp_create_nonce('simplepdf_form_'.$template.'_'.$source),'fields'=>wp_json_encode(['customer'=>'HTTP_FORM_VALUE','accepted'=>'1','options'=>['A','B']])];
 feature_assert(Forms::authorize($request)['values']['accepted']==='Yes','Anonymous public form rejected');
@@ -45,6 +46,10 @@ wp_update_post(['ID'=>$source,'post_status'=>'private']);feature_reject(fn()=>Fo
 wp_update_post(['ID'=>$source,'post_status'=>'publish','post_password'=>'secret']);feature_reject(fn()=>Forms::authorize($request));
 wp_update_post(['ID'=>$source,'post_password'=>'']);
 update_option('smppb_require_login',1);feature_reject(fn()=>Forms::authorize($request));delete_option('smppb_require_login');
+// Anonymous permission fixtures trigger WordPress KSES during updates; restore the actual admin-authored form.
+wp_set_current_user(get_user_by('login','testadmin')->ID);
+wp_update_post(['ID'=>$source,'post_content'=>wp_slash($originalContent)]);
+wp_set_current_user(0);
 file_put_contents('/tmp/simplepdf-browser.json',wp_json_encode(['template'=>$template,'source'=>$source,'request'=>$request]));
 delete_option(DocumentSettings::COMPANY);
 echo "Company settings, numbering validation, compatibility, form schema/escaping/persistence and access checks passed\n";

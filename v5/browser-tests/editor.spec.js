@@ -17,11 +17,13 @@ test('CodeMirror lines align, and edited HTML/CSS persist',async({page})=>{
     },html);
     const positions=await page.evaluate(()=>Array.from(document.querySelectorAll('#simplepdf-studio .CodeMirror')).flatMap(root=>{
         const cm=root.CodeMirror;
-        return Array.from(root.querySelectorAll('.CodeMirror-linenumber')).map(number=>{
+        return Array.from(root.querySelectorAll('.CodeMirror-gutter-wrapper .CodeMirror-linenumber')).map(number=>{
             const line=Number(number.textContent)-1;
             return Math.abs(cm.charCoords({line,ch:0},'page').top-(number.getBoundingClientRect().top+window.scrollY));
         });
     }));
+    console.log('CodeMirror line alignment deltas',positions);
+    await page.screenshot({path:'/tmp/simplepdf-editor-fixed.png',fullPage:true});
     expect(positions.length).toBeGreaterThan(4);
     positions.forEach(delta=>expect(delta).toBeLessThan(2));
     await page.locator('#publish').click();
